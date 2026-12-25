@@ -1,18 +1,11 @@
 <div align="center">
-  <p>
-    <a href="https://github.com/cvanelteren/networky">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="brand/lockup-horizontal-dark.svg" />
-        <source media="(prefers-color-scheme: light)" srcset="brand/lockup-horizontal-light.svg" />
-        <img src="brand/lockup-horizontal-light.svg" width="400" height="75" alt="networky" />
-      </picture>
-    </a>
-  </p>
-  <p><strong>Fast, deterministic graph analysis, higher-order networks, and 24 layouts in Rust and Python.</strong></p>
+  <p><a href="https://github.com/cvanelteren/networky"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="brand/logo-light.svg" /><img src="brand/logo-light.svg" width="136" height="136" alt="networky NY monogram" /></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href="https://github.com/cvanelteren/networky"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/readme_wordmark_dark.svg" /><source media="(prefers-color-scheme: light)" srcset="brand/readme_wordmark_light.svg" /><img src="brand/readme_wordmark_light.svg" width="430" height="136" alt="networky - Fast, deterministic graph analysis and layout." /></picture></a></p>
   <p>
     <a href="https://crates.io/crates/networky-rs"><img src="https://img.shields.io/crates/v/networky-rs?color=1D8A7E&amp;label=crates.io" alt="crates.io" /></a>
     <a href="https://docs.rs/networky-rs"><img src="https://img.shields.io/docsrs/networky-rs?color=1D8A7E&amp;label=docs.rs" alt="Rust API docs" /></a>
+    <a href="https://github.com/cvanelteren/networky/pulls"><img src="https://img.shields.io/badge/PRs-welcome-1D8A7E" alt="PRs Welcome" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-4A5E70" alt="License Apache-2.0" /></a>
+    <a href="https://github.com/sponsors/cvanelteren"><img src="https://img.shields.io/badge/Sponsor-%E2%99%A5-C85A32" alt="Sponsor" /></a>
   </p>
 </div>
 
@@ -22,12 +15,7 @@
   </a>
 </p>
 
-## Quickstart
-
-| Language | Install |
-| --- | --- |
-| Rust | `cargo add networky-rs networky-layout` *(also `networky-hyper`, `networky-io`)* |
-| Python | `pip install "git+https://github.com/cvanelteren/networky.git"` *(PyPI package pending)* |
+### Quickstart
 
 **Rust**
 
@@ -56,9 +44,14 @@ metrics = ny.layout.layout_metrics(karate, positions)
 print(communities.count, round(metrics.normalized_stress, 3))
 ```
 
-## Citation
+| Language | Install |
+| --- | --- |
+| Rust | `cargo add networky-rs networky-layout` *(also `networky-hyper`, `networky-io`)* |
+| Python | `pip install "git+https://github.com/cvanelteren/networky.git"` *(PyPI package pending)* |
 
-If `networky` contributes to published work, please cite it (see [CITATION.cff](./CITATION.cff)):
+### Using networky in your research?
+
+If you use `networky` in your research, please cite it (kept in sync with [CITATION.cff](./CITATION.cff)):
 
 ```bibtex
 @software{van_elteren_networky,
@@ -71,5 +64,5 @@ If `networky` contributes to published work, please cite it (see [CITATION.cff](
 ```
 
 <p align="center">
-  <a href="./LICENSE">Apache-2.0</a> | <a href="./NOTICE">NOTICE</a> | <a href="./LICENSE-THIRD-PARTY">Third-party licenses</a>
+  <a href="https://docs.rs/networky-rs">Docs</a> | <a href="./python/README.md">Python Guide</a> | <a href="./CITATION.cff">Cite</a> | <a href="./LICENSE">Apache-2.0</a> | <a href="./NOTICE">NOTICE</a> | <a href="./LICENSE-THIRD-PARTY">Third-party licenses</a> | <a href="https://github.com/sponsors/cvanelteren">Support the dev ♥</a>
 </p>

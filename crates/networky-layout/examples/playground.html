@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>networky-layout - Interactive Layout Playground</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0e14;
+    --panel: #121722;
+    --panel-2: #181f2e;
+    --border: #253047;
+    --text: #e6edf7;
+    --muted: #8b9bb4;
+    --accent: #5ccfe6;
+    --accent-2: #ffae57;
+    --edge: rgba(148, 174, 214, 0.24);
+    --edge-hi: rgba(92, 207, 230, 0.92);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  body.light {
+    color-scheme: light;
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --panel-2: #f0f3f8;
+    --border: #d9e0ec;
+    --text: #161d29;
+    --muted: #5a677d;
+    --accent: #0077b6;
+    --accent-2: #d97706;
+    --edge: rgba(38, 56, 84, 0.22);
+    --edge-hi: rgba(0, 119, 182, 0.92);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 13px;
+  }
+  .app { display: grid; grid-template-columns: 310px 1fr; height: 100vh; }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 52vh 48vh; }
+    .sidebar { order: 2; }
+  }
+  .sidebar {
+    background: var(--panel); border-right: 1px solid var(--border);
+    padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+  }
+  .brand { display: flex; align-items: center; justify-content: space-between; }
+  .brand h1 { font-size: 15px; margin: 0; letter-spacing: -0.01em; font-weight: 650; }
+  .brand span { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+  .section {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 11px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .section-title {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); font-weight: 650;
+  }
+  label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 11.5px; }
+  label .row { display: flex; justify-content: space-between; color: var(--text); }
+  select, input[type="number"] {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 8px; font-family: var(--sans); font-size: 12.5px;
+    width: 100%;
+  }
+  select option {
+    background: var(--panel);
+    color: var(--text);
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip {
+    background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+    border-radius: 5px; padding: 3px 7px; font-size: 11px; font-weight: 550; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--text); }
+  .chip.active { background: var(--accent); color: #071018; border-color: var(--accent); font-weight: 700; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); margin: 2px 0; }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .check {
+    display: flex; flex-direction: row; align-items: center; gap: 6px;
+    color: var(--text); font-size: 12px; cursor: pointer;
+  }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px 10px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #071018; border-color: var(--accent); }
+  button.primary:hover { filter: brightness(1.08); }
+  button.small { padding: 4px 8px; font-size: 11px; }
+  .stage { position: relative; overflow: hidden; background: var(--bg); }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .hud {
+    position: absolute; top: 12px; left: 12px; pointer-events: none;
+    display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100% - 24px);
+  }
+  .pill {
+    background: color-mix(in srgb, var(--panel) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 7px;
+    padding: 6px 10px; font-family: var(--mono); font-size: 11.5px;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .pill .k { font-size: 9.5px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.06em; }
+  .pill .v { font-size: 13px; font-weight: 650; color: var(--text); }
+  .pill.accent .v { color: var(--accent); }
+  .toolbar {
+    position: absolute; top: 12px; right: 12px; display: flex; gap: 6px;
+  }
+  .tooltip {
+    position: absolute; bottom: 12px; left: 12px; pointer-events: none;
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px;
+    font-family: var(--mono); font-size: 11.5px; color: var(--text);
+    opacity: 0; transition: opacity .12s;
+  }
+  .tooltip.show { opacity: 1; }
+  .compare-panel {
+    position: absolute; bottom: 12px; right: 12px;
+    background: color-mix(in srgb, var(--panel) 94%, transparent);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; max-width: 480px; width: calc(100% - 24px);
+    display: none;
+  }
+  .compare-panel.show { display: block; }
+  .compare-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11.5px; }
+  th, td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+  th:first-child, td:first-child { text-align: left; }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover { background: var(--panel-2); }
+  tr.active td:first-child { color: var(--accent); font-weight: 700; }
+  .playback {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 9px;
+    padding: 7px 12px; display: none; align-items: center; gap: 10px;
+    min-width: min(520px, calc(100% - 24px));
+    font-family: var(--mono); font-size: 11.5px;
+  }
+  .playback.show { display: flex; }
+  .playback input[type="range"] { flex: 1; margin: 0; }
+  .status { font-family: var(--mono); font-size: 11px; color: var(--muted); min-height: 15px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div>
+        <h1>networky-layout</h1>
+        <span>native Rust + Rayon playground</span>
+      </div>
+      <button id="themeBtn" class="small" title="Toggle light/dark">Theme</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Graph</div>
+      <label>
+        Network Generator
+        <select id="graphSelect">
+          <option value="scale_free">Scale-Free (Barabási-Albert / Holme-Kim)</option>
+          <option value="sbm" selected>Planted Communities (SBM)</option>
+          <option value="small_world">Small-World (Watts-Strogatz)</option>
+          <option value="erdos_renyi">Erdős-Rényi Random G(n, p)</option>
+          <option value="rgg">Random Geometric (2D Spatial RGG)</option>
+          <option value="caveman">Caveman (Ring of Cliques)</option>
+          <option value="tree">Balanced r-ary Tree</option>
+          <option value="bipartite_graph">Random Bipartite</option>
+          <option value="ring">Ring Lattice</option>
+          <option value="grid">2D Grid Lattice</option>
+          <option value="torus">2D Torus Lattice</option>
+          <option value="barbell">Barbell (2 Cliques + Bridge)</option>
+          <option value="karate">Karate Club (34 nodes)</option>
+          <option value="disconnected">Disconnected Components</option>
+          <option value="layered_dag">Layered DAG (Directed)</option>
+          <option value="random_dag">Random DAG (Directed)</option>
+          <option value="directed_sf">Directed Scale-Free</option>
+        </select>
+      </label>
+      <div class="chips" id="graphChips">
+        <button type="button" class="chip" data-graph="scale_free">Scale-Free</button>
+        <button type="button" class="chip active" data-graph="sbm">SBM</button>
+        <button type="button" class="chip" data-graph="small_world">Small-World</button>
+        <button type="button" class="chip" data-graph="erdos_renyi">Erdős-Rényi</button>
+        <button type="button" class="chip" data-graph="rgg">RGG 2D</button>
+        <button type="button" class="chip" data-graph="caveman">Caveman</button>
+        <button type="button" class="chip" data-graph="tree">Tree</button>
+        <button type="button" class="chip" data-graph="torus">Torus</button>
+        <button type="button" class="chip" data-graph="layered_dag">DAG</button>
+      </div>
+      <label>
+        <span class="row"><span>Nodes (N)</span><strong id="nVal">300</strong></span>
+        <input id="nRange" type="range" min="20" max="4000" step="10" value="300" />
+      </label>
+      <label id="gMAttachWrap">
+        <span class="row"><span>Attachment m (edges / node)</span><strong id="mAttachVal">2</strong></span>
+        <input id="mAttachRange" type="range" min="1" max="8" step="1" value="2" />
+      </label>
+      <label id="gTriadWrap">
+        <span class="row"><span>Triadic closure % (Holme-Kim)</span><strong id="triadVal">0%</strong></span>
+        <input id="triadRange" type="range" min="0" max="100" step="5" value="0" />
+      </label>
+      <label id="gDegWrap">
+        <span class="row"><span>Ring degree k</span><strong id="degVal">6</strong></span>
+        <input id="degRange" type="range" min="2" max="16" step="2" value="6" />
+      </label>
+      <label id="gRewireWrap">
+        <span class="row"><span>Rewire probability %</span><strong id="rewireVal">10%</strong></span>
+        <input id="rewireRange" type="range" min="0" max="100" step="2" value="10" />
+      </label>
+      <label id="gMeanDegWrap">
+        <span class="row"><span>Mean degree</span><strong id="meanDegVal">5.5</strong></span>
+        <input id="meanDegRange" type="range" min="1.5" max="16" step="0.5" value="5.5" />
+      </label>
+      <label id="gBlocksWrap">
+        <span class="row"><span>Blocks / Cliques / Layers</span><strong id="blocksVal">6</strong></span>
+        <input id="blocksRange" type="range" min="2" max="14" step="1" value="6" />
+      </label>
+      <label id="gPOutWrap">
+        <span class="row"><span>Inter-block degree</span><strong id="pOutVal">0.35</strong></span>
+        <input id="pOutRange" type="range" min="0.05" max="3.0" step="0.05" value="0.35" />
+      </label>
+      <label id="gBranchWrap">
+        <span class="row"><span>Tree branching factor r</span><strong id="branchVal">2</strong></span>
+        <input id="branchRange" type="range" min="2" max="5" step="1" value="2" />
+      </label>
+      <div class="btn-row">
+        <label>
+          Seed
+          <input id="seedInput" type="number" value="42" min="0" max="999999" />
+        </label>
+        <label>
+          Color by
+          <select id="colorBy">
+            <option value="community" selected>Leiden Community</option>
+            <option value="onion">Onion Layer</option>
+            <option value="degree">Degree</option>
+            <option value="layer">Sugiyama Layer</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Layout Algorithm</div>
+      <label>
+        Algorithm
+        <select id="algoSelect">
+          <option value="force_atlas2" selected>ForceAtlas2 (Barnes-Hut)</option>
+          <option value="multilevel">Multilevel (Yifan Hu / sfdp)</option>
+          <option value="stress_sgd">Stress SGD (Kamada-Kawai)</option>
+          <option value="fruchterman_reingold">Fruchterman-Reingold (BH)</option>
+          <option value="pivot_mds">PivotMDS (Instant)</option>
+          <option value="community">Leiden Community Backbone</option>
+          <option value="community_ring">Community Chord Ring (Circos)</option>
+          <option value="spectral">Spectral Laplacian</option>
+          <option value="concentric">Concentric (PageRank Rings)</option>
+          <option value="onion_shell">Onion Shell (k-core)</option>
+          <option value="poincare">Hyperbolic Poincaré Disk</option>
+          <option value="hive">Hive Plot (3 Axes)</option>
+          <option value="multipartite">Multipartite (Community Columns)</option>
+          <option value="bipartite">Bipartite (2-Column)</option>
+          <option value="spiral">Fermat Spiral (Spectral)</option>
+          <option value="arc">Arc Diagram (1D Linear)</option>
+          <option value="circular">Circular (Spectral Order)</option>
+          <option value="radial_tree">Radial BFS Tree</option>
+          <option value="sugiyama">Sugiyama Layered DAG</option>
+        </select>
+      </label>
+      <div class="chips" id="algoChips">
+        <button type="button" class="chip active" data-algo="force_atlas2">ForceAtlas2</button>
+        <button type="button" class="chip" data-algo="multilevel">Multilevel</button>
+        <button type="button" class="chip" data-algo="stress_sgd">Stress SGD</button>
+        <button type="button" class="chip" data-algo="pivot_mds">PivotMDS</button>
+        <button type="button" class="chip" data-algo="community">Community</button>
+        <button type="button" class="chip" data-algo="community_ring">Chord</button>
+        <button type="button" class="chip" data-algo="poincare">Poincaré</button>
+        <button type="button" class="chip" data-algo="hive">Hive</button>
+        <button type="button" class="chip" data-algo="sugiyama">Sugiyama</button>
+      </div>
+
+      <label id="iterWrap">
+        <span class="row"><span>Iterations</span><strong id="iterVal">120</strong></span>
+        <input id="iterRange" type="range" min="10" max="400" step="10" value="120" />
+      </label>
+      <label id="thetaWrap">
+        <span class="row"><span>Barnes-Hut θ (0 = exact)</span><strong id="thetaVal">0.80</strong></span>
+        <input id="thetaRange" type="range" min="0" max="1.4" step="0.05" value="0.80" />
+      </label>
+      <label id="gravWrap">
+        <span class="row"><span>Gravity</span><strong id="gravVal">1.0</strong></span>
+        <input id="gravRange" type="range" min="0" max="5" step="0.1" value="1.0" />
+      </label>
+
+      <div class="checks">
+        <label class="check"><input id="liveWatch" type="checkbox" checked /> Live iterations</label>
+        <label class="check"><input id="warmStart" type="checkbox" /> PivotMDS init</label>
+        <label class="check"><input id="linLog" type="checkbox" /> LinLog</label>
+        <label class="check"><input id="removeOverlaps" type="checkbox" /> Remove overlaps</label>
+        <label class="check"><input id="showEdges" type="checkbox" checked /> Show edges</label>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Actions</div>
+      <div class="btn-row">
+        <button id="runBtn" class="primary">Run Layout</button>
+        <button id="compareBtn">Compare All</button>
+      </div>
+      <div class="btn-row">
+        <button id="fitBtn">Fit View</button>
+        <button id="exportJsonBtn">Cosmograph JSON</button>
+      </div>
+      <div id="status" class="status">Ready.</div>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <canvas id="canvas"></canvas>
+    <div class="hud">
+      <div class="pill accent"><span class="k">Compute</span><span class="v" id="mTime">—</span></div>
+      <div class="pill accent"><span class="k">FPS</span><span class="v" id="mFps">—</span></div>
+      <div class="pill"><span class="k">Graph</span><span class="v" id="mSize">—</span></div>
+      <div class="pill"><span class="k">Stress</span><span class="v" id="mStress">—</span></div>
+      <div class="pill"><span class="k">Crossings</span><span class="v" id="mCross">—</span></div>
+      <div class="pill"><span class="k">Edge CV</span><span class="v" id="mCv">—</span></div>
+      <div class="pill"><span class="k">Min Dist</span><span class="v" id="mMinD">—</span></div>
+    </div>
+    <div class="toolbar">
+      <button id="pngBtn" class="small">Save PNG</button>
+    </div>
+    <div id="tooltip" class="tooltip"></div>
+    <div id="playback" class="playback">
+      <button id="playPauseBtn" class="small">Pause</button>
+      <button id="replayBtn" class="small">Replay</button>
+      <input id="frameScrub" type="range" min="0" max="0" value="0" />
+      <span id="frameLabel">iter 0</span>
+    </div>
+    <div id="comparePanel" class="compare-panel">
+      <div class="compare-head">
+        <strong style="font-size:12px;">Benchmark Comparison (click row to inspect)</strong>
+        <button id="closeCompare" class="small">Close</button>
+      </div>
+      <table>
+        <thead><tr><th>Algorithm</th><th>Time</th><th>Stress</th><th>Crossings</th></tr></thead>
+        <tbody id="compareBody"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<script>
+const PALETTE = [
+  '#5ccfe6','#ffae57','#bae67e','#f07178','#d4bfff','#ffd580',
+  '#95e6cb','#ff8f40','#73d0ff','#c3a6ff','#f28779','#87d37c'
+];
+
+const state = {
+  data: null,
+  prevCoords: null,
+  currCoords: null,
+  animStart: 0,
+  animDur: 340,
+  frames: [],
+  frameIdx: 0,
+  frameFloat: 0,
+  playing: false,
+  lastTick: 0,
+  sse: null,
+  colorBuckets: null,
+  colorModeCached: '',
+  cam: { x: 0, y: 0, scale: 1 },
+  dragging: false,
+  dragStart: { x: 0, y: 0 },
+  hover: -1,
+  lastGraphKey: '',
+};
+
+const $ = id => document.getElementById(id);
+const canvas = $('canvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.round(r.width * dpr));
+  canvas.height = Math.max(1, Math.round(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+window.addEventListener('resize', resize);
+
+function updateControlVisibility() {
+  const g = $('graphSelect').value;
+  const algo = $('algoSelect').value;
+  const isForce = algo === 'force_atlas2' || algo === 'fruchterman_reingold' || algo === 'multilevel';
+  const hasIter = isForce || algo === 'stress_sgd' || algo === 'community';
+  $('iterWrap').style.display = hasIter ? '' : 'none';
+  $('thetaWrap').style.display = isForce ? '' : 'none';
+  $('gravWrap').style.display = (algo === 'force_atlas2' || algo === 'multilevel') ? '' : 'none';
+  $('nRange').disabled = g === 'karate';
+  $('nVal').textContent = g === 'karate' ? '34' : $('nRange').value;
+
+  $('gMAttachWrap').style.display = (g === 'scale_free' || g === 'directed_sf') ? '' : 'none';
+  $('gTriadWrap').style.display = g === 'scale_free' ? '' : 'none';
+  $('gDegWrap').style.display = (g === 'small_world' || g === 'ring') ? '' : 'none';
+  $('gRewireWrap').style.display = (g === 'small_world' || g === 'caveman') ? '' : 'none';
+  $('gMeanDegWrap').style.display = (g === 'sbm' || g === 'erdos_renyi' || g === 'rgg' || g === 'bipartite_graph' || g === 'layered_dag' || g === 'random_dag') ? '' : 'none';
+  $('gBlocksWrap').style.display = (g === 'sbm' || g === 'caveman' || g === 'layered_dag') ? '' : 'none';
+  $('gPOutWrap').style.display = g === 'sbm' ? '' : 'none';
+  $('gBranchWrap').style.display = g === 'tree' ? '' : 'none';
+  for (const btn of document.querySelectorAll('#graphChips .chip')) {
+    btn.classList.toggle('active', btn.dataset.graph === g);
+  }
+  for (const btn of document.querySelectorAll('#algoChips .chip')) {
+    btn.classList.toggle('active', btn.dataset.algo === algo);
+  }
+}
+
+function queryParams(overrideAlgo) {
+  const p = new URLSearchParams({
+    graph: $('graphSelect').value,
+    n: $('graphSelect').value === 'karate' ? '34' : $('nRange').value,
+    seed: $('seedInput').value || '42',
+    degree: $('degRange').value,
+    rewire: $('rewireRange').value,
+    m_attach: $('mAttachRange').value,
+    triad_pct: $('triadRange').value,
+    mean_deg: $('meanDegRange').value,
+    blocks: $('blocksRange').value,
+    p_out_deg: $('pOutRange').value,
+    branching: $('branchRange').value,
+    algo: overrideAlgo || $('algoSelect').value,
+    iterations: $('iterRange').value,
+    theta: $('thetaRange').value,
+    gravity: $('gravRange').value,
+    lin_log: $('linLog').checked ? '1' : '0',
+    warm_start: $('warmStart').checked ? '1' : '0',
+    remove_overlaps: $('removeOverlaps').checked ? '1' : '0',
+  });
+  return p.toString();
+}
+
+function fitCamera(coords) {
+  if (!coords || coords.length === 0) return;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < coords.length; i += 2) {
+    const x = coords[i], y = coords[i + 1];
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  const r = canvas.getBoundingClientRect();
+  const w = Math.max(1e-6, maxX - minX);
+  const h = Math.max(1e-6, maxY - minY);
+  const pad = 76;
+  const scale = Math.min((r.width - pad * 2) / w, (r.height - pad * 2) / h);
+  state.cam.scale = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  state.cam.x = r.width * 0.5 - ((minX + maxX) * 0.5) * state.cam.scale;
+  state.cam.y = r.height * 0.5 - ((minY + maxY) * 0.5) * state.cam.scale;
+}
+
+function worldToScreen(wx, wy) {
+  return [wx * state.cam.scale + state.cam.x, wy * state.cam.scale + state.cam.y];
+}
+function screenToWorld(sx, sy) {
+  return [(sx - state.cam.x) / state.cam.scale, (sy - state.cam.y) / state.cam.scale];
+}
+
+function normalizeForMorph(coords) {
+  // Coordinates from server are already normalized to [-1, 1] x [-1, 1] aspect-preserving.
+  return Float64Array.from(coords);
+}
+
+function stopStream() {
+  if (state.sse) {
+    state.sse.close();
+    state.sse = null;
+  }
+  state.playing = false;
+}
+
+function fmtMetric(v, digits) {
+  return (v === null || v === undefined || Number.isNaN(v)) ? '—' : Number(v).toFixed(digits);
+}
+function fmtInt(v) {
+  return (v === null || v === undefined) ? '—' : Number(v).toLocaleString();
+}
+
+function rebuildColorBuckets() {
+  const d = state.data;
+  if (!d) { state.colorBuckets = null; return; }
+  const mode = $('colorBy').value;
+  state.colorModeCached = mode;
+  const map = new Map();
+  for (let i = 0; i < d.n; i++) {
+    const col = nodeColor(i, d);
+    let arr = map.get(col);
+    if (!arr) { arr = []; map.set(col, arr); }
+    arr.push(i);
+  }
+  state.colorBuckets = Array.from(map.entries());
+}
+
+function setFrame(idx) {
+  if (!state.frames.length) return;
+  const clamped = Math.max(0, Math.min(state.frames.length - 1, idx));
+  state.frameIdx = clamped;
+  state.frameFloat = clamped;
+  const fr = state.frames[clamped];
+  state.prevCoords = null;
+  state.currCoords = fr.coords;
+  if (state.data) state.data.coords = fr.coords;
+  $('frameScrub').max = String(state.frames.length - 1);
+  $('frameScrub').value = String(clamped);
+  $('frameLabel').textContent = `iter ${fr.iter}`;
+  draw();
+}
+
+function playbackLoop(now) {
+  if (!state.playing) return;
+  const dt = state.lastTick ? Math.min(50, now - state.lastTick) : 16.67;
+  state.lastTick = now;
+  // Advance smoothly at 60+ fps with sub-frame linear interpolation between real Rust iterations!
+  const stepsPerSec = state.frames.length <= 12 ? 4.5 : 36.0;
+  const nextF = state.frameFloat + (dt / 1000) * stepsPerSec;
+  const maxIdx = state.frames.length - 1;
+  if (nextF < maxIdx) {
+    state.frameFloat = nextF;
+    const i0 = Math.floor(nextF);
+    const i1 = Math.min(maxIdx, i0 + 1);
+    const frac = nextF - i0;
+    const c0 = state.frames[i0].coords;
+    const c1 = state.frames[i1].coords;
+    if (!state.interpBuf || state.interpBuf.length !== c0.length) {
+      state.interpBuf = new Float64Array(c0.length);
+    }
+    const buf = state.interpBuf;
+    for (let k = 0; k < buf.length; k++) {
+      buf[k] = c0[k] + (c1[k] - c0[k]) * frac;
+    }
+    state.frameIdx = i0;
+    state.prevCoords = null;
+    state.currCoords = buf;
+    if (state.data) state.data.coords = buf;
+    $('frameScrub').max = String(maxIdx);
+    $('frameScrub').value = String(i0);
+    $('frameLabel').textContent = `iter ${state.frames[i0].iter}`;
+    draw(now);
+    requestAnimationFrame(playbackLoop);
+  } else {
+    setFrame(maxIdx);
+    if (state.sse) {
+      requestAnimationFrame(playbackLoop);
+    } else {
+      state.playing = false;
+      $('playPauseBtn').textContent = 'Play';
+    }
+  }
+}
+
+function isIterativeAlgo(algo) {
+  return algo === 'force_atlas2' || algo === 'fruchterman_reingold' || algo === 'stress_sgd' || algo === 'multilevel';
+}
+
+async function runLayout(overrideAlgo) {
+  stopStream();
+  if (overrideAlgo) {
+    $('algoSelect').value = overrideAlgo;
+    updateControlVisibility();
+  }
+  const algo = $('algoSelect').value;
+  if ($('liveWatch').checked && isIterativeAlgo(algo)) {
+    runLiveStream();
+    return;
+  }
+  $('playback').classList.remove('show');
+  $('status').textContent = 'Computing in Rust...';
+  const tClient = performance.now();
+  try {
+    const res = await fetch('/api/layout?' + queryParams());
+    if (!res.ok) throw new Error(await res.text());
+    const payload = await res.json();
+    const graphKey = `${payload.graph}:${payload.n}:${payload.seed}`;
+    const nextCoords = normalizeForMorph(payload.coords);
+    const sameGraph = state.lastGraphKey === graphKey && state.currCoords && state.currCoords.length === nextCoords.length;
+
+    if (sameGraph) {
+      state.prevCoords = getInterpolatedCoords(performance.now());
+      state.currCoords = nextCoords;
+      state.animStart = performance.now();
+    } else {
+      state.prevCoords = null;
+      state.currCoords = nextCoords;
+      state.animStart = 0;
+      fitCamera(nextCoords);
+    }
+    state.lastGraphKey = graphKey;
+    state.data = payload;
+    rebuildColorBuckets();
+    state.hover = -1;
+
+    $('mTime').textContent = `${payload.compute_ms.toFixed(2)} ms`;
+    $('mSize').textContent = `N=${payload.n} M=${payload.m}`;
+    $('mStress').textContent = fmtMetric(payload.metrics.normalized_stress, 4);
+    $('mCross').textContent = fmtInt(payload.metrics.edge_crossings);
+    $('mCv').textContent = fmtMetric(payload.metrics.edge_length_cv, 3);
+    $('mMinD').textContent = fmtMetric(payload.metrics.min_node_distance, 4);
+    const totalMs = (performance.now() - tClient).toFixed(1);
+    $('status').textContent = `${payload.algo} - ${payload.iterations} iters - ${payload.compute_ms.toFixed(2)} ms server (${totalMs} ms round-trip)`;
+
+    if (sameGraph) requestAnimationFrame(animate);
+    else draw();
+  } catch (err) {
+    $('status').textContent = 'Error: ' + err.message;
+  }
+}
+
+function runLiveStream() {
+  state.frames = [];
+  state.frameIdx = 0;
+  state.playing = true;
+  state.lastTick = 0;
+  $('playPauseBtn').textContent = 'Pause';
+  $('playback').classList.add('show');
+  $('status').textContent = 'Streaming live iterations from Rust...';
+
+  const es = new EventSource('/api/stream?' + queryParams());
+  state.sse = es;
+
+  es.addEventListener('init', ev => {
+    const init = JSON.parse(ev.data);
+    state.data = {
+      ...init,
+      coords: [],
+      layers: [],
+      routes: [],
+      metrics: null,
+    };
+    rebuildColorBuckets();
+    state.lastGraphKey = `${init.graph}:${init.n}:${init.seed}`;
+    state.hover = -1;
+    $('mSize').textContent = `N=${init.n} M=${init.m}`;
+    $('mTime').textContent = 'live...';
+    $('mStress').textContent = '…';
+    $('mCross').textContent = '…';
+    $('mCv').textContent = '…';
+    $('mMinD').textContent = '…';
+  });
+
+  es.addEventListener('frame', ev => {
+    const f = JSON.parse(ev.data);
+    const coords = normalizeForMorph(f.coords);
+    const isFirst = state.frames.length === 0;
+    state.frames.push({ iter: f.iter, elapsed_ms: f.elapsed_ms, coords });
+    $('frameScrub').max = String(state.frames.length - 1);
+    if (isFirst) {
+      state.currCoords = coords;
+      if (state.data) state.data.coords = coords;
+      fitCamera(coords);
+      setFrame(0);
+      requestAnimationFrame(playbackLoop);
+    }
+  });
+
+  es.addEventListener('done', ev => {
+    const done = JSON.parse(ev.data);
+    es.close();
+    if (state.sse === es) state.sse = null;
+    if (state.data) {
+      state.data.metrics = done.metrics;
+      state.data.layers = done.layers;
+      state.data.routes = done.routes;
+    }
+    $('mTime').textContent = `${done.compute_ms.toFixed(2)} ms`;
+    $('mStress').textContent = fmtMetric(done.metrics.normalized_stress, 4);
+    $('mCross').textContent = fmtInt(done.metrics.edge_crossings);
+    $('mCv').textContent = fmtMetric(done.metrics.edge_length_cv, 3);
+    $('mMinD').textContent = fmtMetric(done.metrics.min_node_distance, 4);
+    $('status').textContent = `${state.data.algo} - ${done.iterations} iters - ${done.compute_ms.toFixed(2)} ms Rust (${state.frames.length} captured frames)`;
+  });
+
+  es.onerror = () => {
+    es.close();
+    if (state.sse === es) state.sse = null;
+  };
+}
+
+async function runCompare() {
+  $('status').textContent = 'Running multi-algorithm comparison...';
+  try {
+    const res = await fetch('/api/compare?' + queryParams());
+    if (!res.ok) throw new Error(await res.text());
+    const rows = await res.json();
+    const tbody = $('compareBody');
+    tbody.innerHTML = '';
+    const active = $('algoSelect').value;
+    for (const row of rows) {
+      const tr = document.createElement('tr');
+      tr.className = 'clickable' + (row.algo === active ? ' active' : '');
+      tr.innerHTML = `<td>${row.label}</td><td>${row.compute_ms.toFixed(2)} ms</td><td>${fmtMetric(row.stress, 4)}</td><td>${fmtInt(row.crossings)}</td>`;
+      tr.onclick = () => {
+        for (const r of tbody.querySelectorAll('tr')) r.classList.remove('active');
+        tr.classList.add('active');
+        runLayout(row.algo);
+      };
+      tbody.appendChild(tr);
+    }
+    $('comparePanel').classList.add('show');
+    $('status').textContent = 'Comparison ready — click any row to morph to that layout.';
+  } catch (err) {
+    $('status').textContent = 'Error: ' + err.message;
+  }
+}
+
+function getInterpolatedCoords(now) {
+  if (!state.prevCoords || !state.animStart) return state.currCoords;
+  const u = Math.min(1, (now - state.animStart) / state.animDur);
+  const t = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  const out = new Float64Array(state.currCoords.length);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = state.prevCoords[i] + (state.currCoords[i] - state.prevCoords[i]) * t;
+  }
+  return out;
+}
+
+function animate(now) {
+  draw(now);
+  if (state.prevCoords && now - state.animStart < state.animDur) {
+    requestAnimationFrame(animate);
+  } else {
+    state.prevCoords = null;
+  }
+}
+
+function nodeColor(i, d) {
+  const mode = $('colorBy').value;
+  if (mode === 'community') {
+    return PALETTE[d.communities[i] % PALETTE.length];
+  }
+  if (mode === 'onion') {
+    const maxL = Math.max(1, d.max_onion);
+    const t = d.onion[i] / maxL;
+    const h = 215 - t * 185;
+    const l = 52 + t * 14;
+    return `hsl(${h.toFixed(0)}, 80%, ${l.toFixed(0)}%)`;
+  }
+  if (mode === 'layer' && d.layers && d.layers.length === d.n) {
+    return PALETTE[d.layers[i] % PALETTE.length];
+  }
+  const maxDeg = Math.max(1, d.max_degree);
+  const t = Math.sqrt(d.degrees[i] / maxDeg);
+  return `hsl(${(210 - t * 175).toFixed(0)}, 82%, ${(50 + t * 14).toFixed(0)}%)`;
+}
+
+const fpsTracker = { last: 0, ema: 0, frames: 0, windowStart: 0 };
+function trackFps(now) {
+  if (!fpsTracker.windowStart) fpsTracker.windowStart = now;
+  fpsTracker.frames++;
+  const dt = now - fpsTracker.windowStart;
+  if (dt >= 350) {
+    const inst = (fpsTracker.frames * 1000) / dt;
+    fpsTracker.ema = fpsTracker.ema ? fpsTracker.ema * 0.65 + inst * 0.35 : inst;
+    $('mFps').textContent = `${Math.round(fpsTracker.ema)} fps`;
+    fpsTracker.frames = 0;
+    fpsTracker.windowStart = now;
+  }
+  requestAnimationFrame(trackFps);
+}
+requestAnimationFrame(trackFps);
+
+function draw(now = performance.now()) {
+  const r = canvas.getBoundingClientRect();
+  ctx.clearRect(0, 0, r.width, r.height);
+  const d = state.data;
+  if (!d || !state.currCoords) return;
+
+  const coords = getInterpolatedCoords(now);
+  const cs = getComputedStyle(document.body);
+  const edgeCol = cs.getPropertyValue('--edge').trim();
+  const edgeHi = cs.getPropertyValue('--edge-hi').trim();
+  const hover = state.hover;
+  const algo = d.algo || '';
+
+  // Subtle geometric guides for Poincaré disk and Hive Plot axes.
+  if (algo === 'poincare' && !state.prevCoords) {
+    const [cx, cy] = worldToScreen(0, 0);
+    ctx.save();
+    ctx.strokeStyle = edgeCol;
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, state.cam.scale * 1.04, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  } else if (algo === 'hive' && !state.prevCoords) {
+    const [cx, cy] = worldToScreen(0, 0);
+    ctx.save();
+    ctx.strokeStyle = edgeCol;
+    ctx.lineWidth = 1.5;
+    for (let k = 0; k < 3; k++) {
+      const a = -Math.PI / 2 + k * (Math.PI * 2 / 3);
+      const [x1, y1] = worldToScreen(0.2 * Math.cos(a), 0.2 * Math.sin(a));
+      const [x2, y2] = worldToScreen(1.05 * Math.cos(a), 1.05 * Math.sin(a));
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  const drawEdge = (u, v) => {
+    const [x1, y1] = worldToScreen(coords[u * 2], coords[u * 2 + 1]);
+    const [x2, y2] = worldToScreen(coords[v * 2], coords[v * 2 + 1]);
+    if (algo === 'arc' && !state.prevCoords) {
+      const mx = 0.5 * (x1 + x2);
+      const rad = Math.abs(x2 - x1) * 0.5;
+      if (rad > 0.5) {
+        const up = (u + v) % 2 === 0;
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(mx, y1 + (up ? -rad : rad) * 0.9, x2, y2);
+        return;
+      }
+    } else if ((algo === 'community_ring' || algo === 'hive') && !state.prevCoords) {
+      const [cx, cy] = worldToScreen(0, 0);
+      const pull = algo === 'community_ring' ? 0.58 : 0.35;
+      const mx = 0.5 * (x1 + x2) * (1 - pull) + cx * pull;
+      const my = 0.5 * (y1 + y2) * (1 - pull) + cy * pull;
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(mx, my, x2, y2);
+      return;
+    }
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+  };
+
+  if ($('showEdges').checked) {
+    ctx.lineWidth = d.n > 1500 ? 0.65 : 1.05;
+    ctx.strokeStyle = edgeCol;
+    ctx.beginPath();
+    if (d.routes && d.routes.length > 0 && !state.prevCoords) {
+      for (const poly of d.routes) {
+        if (poly.length < 4) continue;
+        const [sx0, sy0] = worldToScreen(poly[0], poly[1]);
+        ctx.moveTo(sx0, sy0);
+        for (let k = 2; k < poly.length; k += 2) {
+          const [sx, sy] = worldToScreen(poly[k], poly[k + 1]);
+          ctx.lineTo(sx, sy);
+        }
+      }
+    } else {
+      const edges = d.edges;
+      for (let e = 0; e < edges.length; e += 2) {
+        drawEdge(edges[e], edges[e + 1]);
+      }
+    }
+    ctx.stroke();
+
+    if (hover >= 0) {
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = edgeHi;
+      ctx.beginPath();
+      const edges = d.edges;
+      for (let e = 0; e < edges.length; e += 2) {
+        const u = edges[e], v = edges[e + 1];
+        if (u === hover || v === hover) drawEdge(u, v);
+      }
+      ctx.stroke();
+    }
+  }
+
+  const baseR = d.n > 2000 ? 2.1 : d.n > 600 ? 3.0 : d.n > 120 ? 4.2 : 6.0;
+  const maxDeg = Math.max(1, d.max_degree);
+  if (!state.colorBuckets || state.colorModeCached !== $('colorBy').value) {
+    rebuildColorBuckets();
+  }
+  const scale = state.cam.scale;
+  const camX = state.cam.x;
+  const camY = state.cam.y;
+  const wMax = r.width + 20;
+  const hMax = r.height + 20;
+  // Batched fill per color bucket: ~12 draw calls total instead of N fill() calls -> smooth 60+ fps!
+  for (const [col, indices] of state.colorBuckets) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    for (let k = 0; k < indices.length; k++) {
+      const i = indices[k];
+      const sx = coords[i * 2] * scale + camX;
+      const sy = coords[i * 2 + 1] * scale + camY;
+      if (sx < -20 || sy < -20 || sx > wMax || sy > hMax) continue;
+      const rad = baseR * (0.72 + 0.65 * Math.sqrt(d.degrees[i] / maxDeg));
+      ctx.moveTo(sx + rad, sy);
+      ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+  if (hover >= 0 && hover < d.n) {
+    const sx = coords[hover * 2] * scale + camX;
+    const sy = coords[hover * 2 + 1] * scale + camY;
+    const rad = baseR * (0.72 + 0.65 * Math.sqrt(d.degrees[hover] / maxDeg)) + 2.5;
+    ctx.beginPath();
+    ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+    ctx.fillStyle = nodeColor(hover, d);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+  }
+}
+
+// Pan, zoom, hover
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const factor = Math.exp(-e.deltaY * 0.0014);
+  state.cam.x = mx - (mx - state.cam.x) * factor;
+  state.cam.y = my - (my - state.cam.y) * factor;
+  state.cam.scale *= factor;
+  draw();
+}, { passive: false });
+
+canvas.addEventListener('mousedown', e => {
+  state.dragging = true;
+  state.dragStart = { x: e.clientX - state.cam.x, y: e.clientY - state.cam.y };
+});
+window.addEventListener('mouseup', () => { state.dragging = false; });
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  if (state.dragging) {
+    state.cam.x = e.clientX - state.dragStart.x;
+    state.cam.y = e.clientY - state.dragStart.y;
+    draw();
+    return;
+  }
+  const d = state.data;
+  if (!d || !state.currCoords) return;
+  const [wx, wy] = screenToWorld(mx, my);
+  const thresh = (11 / state.cam.scale) ** 2;
+  let best = -1, bestD2 = thresh;
+  for (let i = 0; i < d.n; i++) {
+    const dx = state.currCoords[i * 2] - wx;
+    const dy = state.currCoords[i * 2 + 1] - wy;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < bestD2) { bestD2 = d2; best = i; }
+  }
+  if (best !== state.hover) {
+    state.hover = best;
+    const tip = $('tooltip');
+    if (best >= 0) {
+      const layerTxt = d.layers && d.layers.length === d.n ? ` - layer=${d.layers[best]}` : '';
+      tip.textContent = `node #${best} - deg=${d.degrees[best]} - comm=${d.communities[best]} - onion=${d.onion[best]}${layerTxt}`;
+      tip.classList.add('show');
+    } else {
+      tip.classList.remove('show');
+    }
+    draw();
+  }
+});
+canvas.addEventListener('dblclick', () => { fitCamera(state.currCoords); draw(); });
+
+// Wiring
+$('nRange').addEventListener('input', () => { $('nVal').textContent = $('nRange').value; });
+$('mAttachRange').addEventListener('input', () => { $('mAttachVal').textContent = $('mAttachRange').value; });
+$('triadRange').addEventListener('input', () => { $('triadVal').textContent = $('triadRange').value + '%'; });
+$('degRange').addEventListener('input', () => { $('degVal').textContent = $('degRange').value; });
+$('rewireRange').addEventListener('input', () => { $('rewireVal').textContent = $('rewireRange').value + '%'; });
+$('meanDegRange').addEventListener('input', () => { $('meanDegVal').textContent = Number($('meanDegRange').value).toFixed(1); });
+$('blocksRange').addEventListener('input', () => { $('blocksVal').textContent = $('blocksRange').value; });
+$('pOutRange').addEventListener('input', () => { $('pOutVal').textContent = Number($('pOutRange').value).toFixed(2); });
+$('branchRange').addEventListener('input', () => { $('branchVal').textContent = $('branchRange').value; });
+for (const id of ['nRange','mAttachRange','triadRange','degRange','rewireRange','meanDegRange','blocksRange','pOutRange','branchRange']) {
+  $(id).addEventListener('change', () => runLayout());
+}
+$('iterRange').addEventListener('input', () => { $('iterVal').textContent = $('iterRange').value; });
+$('thetaRange').addEventListener('input', () => { $('thetaVal').textContent = Number($('thetaRange').value).toFixed(2); });
+$('gravRange').addEventListener('input', () => { $('gravVal').textContent = Number($('gravRange').value).toFixed(1); });
+
+$('graphSelect').addEventListener('change', () => {
+  const g = $('graphSelect').value;
+  if (g.includes('dag')) $('algoSelect').value = 'sugiyama';
+  else if (g === 'bipartite_graph') $('algoSelect').value = 'bipartite';
+  else if (g === 'tree') $('algoSelect').value = 'poincare';
+  updateControlVisibility();
+  runLayout();
+});
+for (const btn of document.querySelectorAll('#graphChips .chip')) {
+  btn.addEventListener('click', () => {
+    $('graphSelect').value = btn.dataset.graph;
+    $('graphSelect').dispatchEvent(new Event('change'));
+  });
+}
+for (const btn of document.querySelectorAll('#algoChips .chip')) {
+  btn.addEventListener('click', () => {
+    $('algoSelect').value = btn.dataset.algo;
+    $('algoSelect').dispatchEvent(new Event('change'));
+  });
+}
+$('algoSelect').addEventListener('change', () => { updateControlVisibility(); runLayout(); });
+$('colorBy').addEventListener('change', () => { rebuildColorBuckets(); draw(); });
+$('showEdges').addEventListener('change', () => draw());
+$('removeOverlaps').addEventListener('change', () => runLayout());
+$('linLog').addEventListener('change', () => runLayout());
+$('warmStart').addEventListener('change', () => runLayout());
+$('liveWatch').addEventListener('change', () => runLayout());
+$('playPauseBtn').addEventListener('click', () => {
+  if (!state.frames.length) return;
+  if (state.playing) {
+    state.playing = false;
+    $('playPauseBtn').textContent = 'Play';
+  } else {
+    if (state.frameIdx >= state.frames.length - 1) setFrame(0);
+    state.playing = true;
+    state.lastTick = 0;
+    $('playPauseBtn').textContent = 'Pause';
+    requestAnimationFrame(playbackLoop);
+  }
+});
+$('replayBtn').addEventListener('click', () => {
+  if (!state.frames.length) return;
+  setFrame(0);
+  state.playing = true;
+  state.lastTick = 0;
+  $('playPauseBtn').textContent = 'Pause';
+  requestAnimationFrame(playbackLoop);
+});
+$('frameScrub').addEventListener('input', () => {
+  state.playing = false;
+  $('playPauseBtn').textContent = 'Play';
+  setFrame(Number($('frameScrub').value));
+});
+$('runBtn').addEventListener('click', () => runLayout());
+$('compareBtn').addEventListener('click', () => runCompare());
+$('closeCompare').addEventListener('click', () => $('comparePanel').classList.remove('show'));
+$('fitBtn').addEventListener('click', () => { fitCamera(state.currCoords); draw(); });
+$('themeBtn').addEventListener('click', () => { document.body.classList.toggle('light'); draw(); });
+$('pngBtn').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = `networky-${$('graphSelect').value}-${$('algoSelect').value}.png`;
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+});
+$('exportJsonBtn').addEventListener('click', () => {
+  if (!state.data) return;
+  const d = state.data;
+  const points = [];
+  for (let i = 0; i < d.n; i++) {
+    points.push({
+      id: String(i),
+      x: Number(d.coords[i * 2].toFixed(5)),
+      y: Number(d.coords[i * 2 + 1].toFixed(5)),
+      community: d.communities[i],
+      onion_layer: d.onion[i],
+      degree: d.degrees[i],
+    });
+  }
+  const links = [];
+  for (let e = 0; e < d.edges.length; e += 2) {
+    links.push({ source: String(d.edges[e]), target: String(d.edges[e + 1]) });
+  }
+  const blob = new Blob([JSON.stringify({ points, links }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.download = `cosmograph-${d.graph}-${d.algo}.json`;
+  a.href = URL.createObjectURL(blob);
+  a.click();
+});
+
+updateControlVisibility();
+resize();
+runLayout();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "title": "networky",
+  "version": "0.1.0",
+  "upload_type": "software",
+  "license": "Apache-2.0",
+  "description": "Rust crates and a Python package for deterministic graph analysis: centralities, Leiden communities, flows and matchings, hypergraphs, file formats, and 24 layout algorithms in two and three dimensions.",
+  "creators": [
+    {
+      "name": "van Elteren, Casper",
+      "orcid": "0000-0001-9862-8936",
+      "affiliation": "Computational Science Lab, Informatics Institute, University of Amsterdam"
+    }
+  ],
+  "keywords": ["network science", "graph theory", "graph layout", "centrality", "community detection", "hypergraphs", "higher-order networks", "Rust", "Python"]
+}

@@ -1,0 +1,11 @@
+/target/
+**/target/
+__pycache__/
+*.py[cod]
+*.so
+*.pyd
+.pytest_cache/
+.ruff_cache/
+.venv/
+node_modules/
+.DS_Store

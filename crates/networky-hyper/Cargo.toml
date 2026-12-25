@@ -1,0 +1,20 @@
+[package]
+name = "networky-hyper"
+description = "Compact, deterministic hypergraphs and higher-order network algorithms for networky"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["hypergraph", "graph", "network", "higher-order", "centrality"]
+categories = ["algorithms", "science", "mathematics"]
+publish = true
+
+[features]
+parallel = ["dep:rayon", "networky/parallel"]
+
+[dependencies]
+networky = { workspace = true }
+rayon = { workspace = true, optional = true }

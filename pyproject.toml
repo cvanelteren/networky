@@ -1,0 +1,57 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "networky"
+version = "0.1.0"
+description = "Fast, deterministic graph analysis and layout, backed by Rust"
+readme = "python/README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "LICENSE-THIRD-PARTY", "CITATION.cff"]
+authors = [{ name = "Casper van Elteren" }]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.23"]
+keywords = ["graph", "network", "centrality", "community detection", "graph layout", "hypergraph"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+networkx = ["networkx>=3"]
+test = ["pytest>=7", "networkx>=3.3", "scipy"]
+
+[project.urls]
+Repository = "https://github.com/cvanelteren/networky"
+
+[tool.maturin]
+manifest-path = "crates/networky-py/Cargo.toml"
+python-source = "python"
+module-name = "networky._networky"
+profile = "dist"
+include = [
+    { path = "LICENSE", format = "sdist" },
+    { path = "NOTICE", format = "sdist" },
+    { path = "CITATION.cff", format = "sdist" },
+    { path = "LICENSE-THIRD-PARTY", format = "sdist" },
+    { path = "python/tests/*.py", format = "sdist" },
+]
+
+[tool.pytest.ini_options]
+testpaths = ["python/tests"]
+
+[tool.ruff]
+line-length = 92
+src = ["python"]
+
+[tool.ruff.lint]
+extend-select = ["I", "UP", "B"]
+ignore = ["B905"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["networky"]

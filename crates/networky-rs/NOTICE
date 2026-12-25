@@ -1,0 +1,22 @@
+networky
+Copyright 2026 Casper van Elteren
+
+This product includes software developed by Casper van Elteren.
+
+Licensed under the Apache License, Version 2.0. Section 4(d) of that License requires
+redistributions and derivative works to carry the attribution notices in this file.
+
+Citation
+--------
+If networky contributes to published work, please cite:
+
+    van Elteren, C. (2026). networky: fast, deterministic graph analysis and layout
+    (version 0.1.0) [Computer software].
+
+Machine-readable metadata is in CITATION.cff in the source repository. The citation is a
+request and adds no condition to the License.
+
+Third-party software
+--------------------
+The networky-rs crate and the Python package contain third-party portions. They are listed
+in the LICENSE-THIRD-PARTY file shipped with each.

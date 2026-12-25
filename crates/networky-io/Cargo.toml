@@ -1,0 +1,16 @@
+[package]
+name = "networky-io"
+description = "Graph reading and writing for networky across 11 formats, without external parser crates"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["graph", "network", "graphml", "gexf", "io"]
+categories = ["parser-implementations", "science", "encoding"]
+publish = true
+
+[dependencies]
+networky = { workspace = true }

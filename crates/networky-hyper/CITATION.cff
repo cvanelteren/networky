@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use networky, please cite it using this metadata."
+type: software
+title: "networky: fast, deterministic graph analysis and layout"
+abstract: >-
+  Rust crates and a Python package for deterministic graph analysis: centralities,
+  Leiden communities, flows and matchings, hypergraphs, file formats, and 24 layout
+  algorithms in two and three dimensions.
+authors:
+  - given-names: Casper
+    name-particle: van
+    family-names: Elteren
+    orcid: "https://orcid.org/0000-0001-9862-8936"
+    affiliation: "Computational Science Lab, Informatics Institute, University of Amsterdam"
+version: 0.1.0
+license: Apache-2.0
+repository-code: "https://github.com/cvanelteren/networky"
+keywords:
+  - network science
+  - graph layout
+  - centrality
+  - community detection
+  - hypergraphs

@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="691.20pt" height="504.00pt" viewBox="0 0 691.20 504.00">
+<defs>
+<clipPath id="clip-ax-0"><rect x="4.50" y="40.12" width="221.40" height="216.59"/></clipPath>
+<clipPath id="clip-ax-1"><rect x="234.90" y="40.12" width="221.40" height="216.59"/></clipPath>
+<clipPath id="clip-ax-2"><rect x="465.30" y="40.12" width="221.40" height="216.59"/></clipPath>
+<clipPath id="clip-ax-3"><rect x="4.50" y="282.91" width="221.40" height="216.59"/></clipPath>
+<clipPath id="clip-ax-4"><rect x="234.90" y="282.91" width="221.40" height="216.59"/></clipPath>
+<clipPath id="clip-ax-5"><rect x="465.30" y="282.91" width="221.40" height="216.59"/></clipPath>
+</defs>
+<g font-family="TeX Gyre Heros, DejaVu Sans, Helvetica, Arial, sans-serif">
+<rect x="0.00" y="0.00" width="691.20" height="504.00" fill="#fafbf9"/>
+<rect x="4.50" y="40.12" width="221.40" height="216.59" fill="#fafbf9"/>
+<g clip-path="url(#clip-ax-0)">
+<polygon points="53.07,192.80 177.33,192.80 115.20,86.28" fill="#9ccbc5" stroke="#9ccbc5" stroke-width="1.00" stroke-linejoin="round"/>
+<circle cx="53.07" cy="192.80" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="177.33" cy="192.80" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="115.20" cy="86.28" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+</g>
+<text x="39.44" y="200.58" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">1</text>
+<text x="190.96" y="200.58" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">2</text>
+<text x="115.20" y="70.66" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">3</text>
+<text x="115.20" y="243.93" font-size="8.50" fill="#56636f" text-anchor="middle" dominant-baseline="central">hyperedge {1,2,3}</text>
+<text x="115.20" y="29.02" font-size="10.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">(a) One 3-body interaction</text>
+<rect x="234.90" y="40.12" width="221.40" height="216.59" fill="#fafbf9"/>
+<g clip-path="url(#clip-ax-1)">
+<path d="M 283.47 192.80 L 407.73 192.80" fill="none" stroke="#e59520" stroke-width="3.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 283.47 192.80 L 345.60 86.28" fill="none" stroke="#e59520" stroke-width="3.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 407.73 192.80 L 345.60 86.28" fill="none" stroke="#e59520" stroke-width="3.00" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="283.47" cy="192.80" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="407.73" cy="192.80" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="345.60" cy="86.28" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+</g>
+<text x="269.84" y="200.58" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">1</text>
+<text x="421.36" y="200.58" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">2</text>
+<text x="345.60" y="70.66" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">3</text>
+<text x="345.60" y="243.93" font-size="8.50" fill="#56636f" text-anchor="middle" dominant-baseline="central">edges {1,2}, {1,3}, {2,3}</text>
+<text x="345.60" y="29.02" font-size="10.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">(b) Three pairwise interactions</text>
+<rect x="465.30" y="40.12" width="221.40" height="216.59" fill="#fafbf9"/>
+<g clip-path="url(#clip-ax-2)">
+<path d="M 513.87 192.80 L 638.13 192.80" fill="none" stroke="#1b2a38" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 513.87 192.80 L 576.00 86.28" fill="none" stroke="#1b2a38" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 638.13 192.80 L 576.00 86.28" fill="none" stroke="#1b2a38" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="513.87" cy="192.80" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="638.13" cy="192.80" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="576.00" cy="86.28" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+</g>
+<text x="500.24" y="200.58" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">1</text>
+<text x="651.76" y="200.58" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">2</text>
+<text x="576.00" y="70.66" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">3</text>
+<text x="576.00" y="243.93" font-size="8.50" fill="#56636f" text-anchor="middle" dominant-baseline="central">identical: every pair has weight 1</text>
+<text x="576.00" y="29.02" font-size="10.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">(c) Clique projection of (a) and (b)</text>
+<rect x="4.50" y="282.91" width="221.40" height="216.59" fill="#fafbf9"/>
+<g clip-path="url(#clip-ax-3)">
+<polygon points="115.20,421.39 96.63,389.43 133.77,389.43" fill="#9ccbc5" stroke="#9ccbc5" stroke-width="1.00" stroke-linejoin="round"/>
+<polygon points="36.64,445.53 193.76,445.53 115.20,421.39" fill="#9ccbc5" stroke="#9ccbc5" stroke-width="1.00" stroke-linejoin="round"/>
+<polygon points="193.76,445.53 115.20,309.89 133.77,389.43" fill="#9ccbc5" stroke="#9ccbc5" stroke-width="1.00" stroke-linejoin="round"/>
+<polygon points="36.64,445.53 115.20,309.89 96.63,389.43" fill="#9ccbc5" stroke="#9ccbc5" stroke-width="1.00" stroke-linejoin="round"/>
+<path d="M 115.20 421.39 L 96.63 389.43" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 115.20 421.39 L 133.77 389.43" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 96.63 389.43 L 133.77 389.43" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 36.64 445.53 L 193.76 445.53" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 36.64 445.53 L 115.20 421.39" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 193.76 445.53 L 115.20 421.39" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 193.76 445.53 L 115.20 309.89" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 193.76 445.53 L 133.77 389.43" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 115.20 309.89 L 133.77 389.43" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 36.64 445.53 L 115.20 309.89" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 36.64 445.53 L 96.63 389.43" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 115.20 309.89 L 96.63 389.43" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="36.64" cy="445.53" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="193.76" cy="445.53" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="115.20" cy="309.89" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="115.20" cy="421.39" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="96.63" cy="389.43" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="133.77" cy="389.43" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+</g>
+<text x="24.28" y="452.66" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">1</text>
+<text x="206.12" y="452.66" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">2</text>
+<text x="115.20" y="295.69" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">3</text>
+<text x="115.20" y="430.62" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">4</text>
+<text x="88.61" y="384.78" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">5</text>
+<text x="141.79" y="384.78" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">6</text>
+<text x="115.20" y="486.72" font-size="8.50" fill="#56636f" text-anchor="middle" dominant-baseline="central">{4,5,6} {1,2,4} {2,3,6} {1,3,5}</text>
+<text x="115.20" y="271.81" font-size="10.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">(d) 3-uniform hypergraph A</text>
+<rect x="234.90" y="282.91" width="221.40" height="216.59" fill="#fafbf9"/>
+<g clip-path="url(#clip-ax-4)">
+<rect x="242.04" y="285.04" width="207.12" height="187.47" fill="#f6d9a8" stroke="#f6d9a8" stroke-width="0.60"/>
+<polygon points="267.04,445.53 424.16,445.53 345.60,309.89" fill="#fafbf9" stroke="#fafbf9" stroke-width="1.00" stroke-linejoin="round"/>
+<polygon points="267.04,445.53 345.60,421.39 327.03,389.43" fill="#f6d9a8" stroke="#f6d9a8" stroke-width="1.00" stroke-linejoin="round"/>
+<polygon points="424.16,445.53 345.60,421.39 364.17,389.43" fill="#f6d9a8" stroke="#f6d9a8" stroke-width="1.00" stroke-linejoin="round"/>
+<polygon points="345.60,309.89 327.03,389.43 364.17,389.43" fill="#f6d9a8" stroke="#f6d9a8" stroke-width="1.00" stroke-linejoin="round"/>
+<path d="M 267.04 445.53 L 424.16 445.53" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 267.04 445.53 L 345.60 309.89" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 424.16 445.53 L 345.60 309.89" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 267.04 445.53 L 345.60 421.39" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 267.04 445.53 L 327.03 389.43" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 345.60 421.39 L 327.03 389.43" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 424.16 445.53 L 345.60 421.39" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 424.16 445.53 L 364.17 389.43" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 345.60 421.39 L 364.17 389.43" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 345.60 309.89 L 327.03 389.43" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 345.60 309.89 L 364.17 389.43" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 327.03 389.43 L 364.17 389.43" fill="none" stroke="#1b2a38" stroke-width="0.80" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="267.04" cy="445.53" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="424.16" cy="445.53" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="345.60" cy="309.89" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="345.60" cy="421.39" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="327.03" cy="389.43" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="364.17" cy="389.43" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+</g>
+<text x="254.68" y="452.66" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">1</text>
+<text x="436.52" y="452.66" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">2</text>
+<text x="345.60" y="295.69" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">3</text>
+<text x="345.60" y="430.62" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">4</text>
+<text x="319.01" y="384.78" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">5</text>
+<text x="372.19" y="384.78" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">6</text>
+<text x="345.60" y="486.72" font-size="8.50" fill="#56636f" text-anchor="middle" dominant-baseline="central">{1,2,3} (outer) {1,4,5} {2,4,6} {3,5,6}</text>
+<text x="345.60" y="271.81" font-size="10.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">(e) 3-uniform hypergraph B</text>
+<rect x="465.30" y="282.91" width="221.40" height="216.59" fill="#fafbf9"/>
+<g clip-path="url(#clip-ax-5)">
+<path d="M 576.00 421.39 L 557.43 389.43" fill="none" stroke="#1b2a38" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 576.00 421.39 L 594.57 389.43" fill="none" stroke="#1b2a38" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 557.43 389.43 L 594.57 389.43" fill="none" stroke="#1b2a38" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 497.44 445.53 L 654.56 445.53" fill="none" stroke="#1b2a38" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 497.44 445.53 L 576.00 421.39" fill="none" stroke="#1b2a38" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 654.56 445.53 L 576.00 421.39" fill="none" stroke="#1b2a38" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 654.56 445.53 L 576.00 309.89" fill="none" stroke="#1b2a38" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 654.56 445.53 L 594.57 389.43" fill="none" stroke="#1b2a38" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 576.00 309.89 L 594.57 389.43" fill="none" stroke="#1b2a38" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 497.44 445.53 L 576.00 309.89" fill="none" stroke="#1b2a38" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 497.44 445.53 L 557.43 389.43" fill="none" stroke="#1b2a38" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 576.00 309.89 L 557.43 389.43" fill="none" stroke="#1b2a38" stroke-width="2.00" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="497.44" cy="445.53" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="654.56" cy="445.53" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="576.00" cy="309.89" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="576.00" cy="421.39" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="557.43" cy="389.43" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+<circle cx="594.57" cy="389.43" r="3.71" fill="#1b2a38" stroke="#fafbf9" stroke-width="0.60"/>
+</g>
+<text x="485.08" y="452.66" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">1</text>
+<text x="666.92" y="452.66" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">2</text>
+<text x="576.00" y="295.69" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">3</text>
+<text x="576.00" y="430.62" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">4</text>
+<text x="549.41" y="384.78" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">5</text>
+<text x="602.59" y="384.78" font-size="9.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">6</text>
+<text x="576.00" y="486.72" font-size="8.50" fill="#56636f" text-anchor="middle" dominant-baseline="central">identical: 12 edges, each of weight 1</text>
+<text x="576.00" y="271.81" font-size="10.00" fill="#1b2a38" text-anchor="middle" dominant-baseline="central">(f) Clique projection of A and B</text>
+<text x="345.60" y="11.21" font-size="11.00" font-weight="bold" fill="#000000" text-anchor="middle" dominant-baseline="central">Different higher-order structures, the same pairwise graph</text>
+</g>
+</svg>

@@ -1,0 +1,28 @@
+[package]
+name = "networky-layout"
+description = "Deterministic 2D and 3D graph layout algorithms and layout quality metrics for networky"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["graph", "layout", "visualization", "network", "force-directed"]
+categories = ["visualization", "algorithms", "science"]
+publish = true
+# The showcase exporter writes into the repository's data/ directory, so it is
+# only meaningful in a repository checkout.
+exclude = ["examples/export_showcase.rs"]
+
+[features]
+parallel = ["dep:rayon", "networky/parallel"]
+
+[dependencies]
+networky = { workspace = true }
+rayon = { workspace = true, optional = true }
+
+[dev-dependencies]
+# Path-only on purpose: used by the excluded exporter and dropped on publish.
+networky-hyper = { path = "../networky-hyper" }
+serde_json = { version = "1", features = ["float_roundtrip"] }

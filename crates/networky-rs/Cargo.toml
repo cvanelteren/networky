@@ -1,0 +1,26 @@
+[package]
+name = "networky-rs"
+description = "Compact, deterministic graph analysis: CSR networks, centralities, Leiden communities, flows and matchings"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["graph", "network", "centrality", "community", "leiden"]
+categories = ["algorithms", "science", "mathematics"]
+publish = true
+
+[lib]
+name = "networky"
+
+[features]
+parallel = ["dep:rayon"]
+
+[dependencies]
+rayon = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }

@@ -1,40 +1,57 @@
-<p align="left">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg">
-    <img src="brand/logo-light.svg" alt="networky" width="64" height="64">
-  </picture>
+<div align="center">
+  <p>
+    <a href="https://github.com/cvanelteren/networky">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="brand/lockup-horizontal-dark.svg" />
+        <source media="(prefers-color-scheme: light)" srcset="brand/lockup-horizontal-light.svg" />
+        <img src="brand/lockup-horizontal-light.svg" width="400" height="75" alt="networky" />
+      </picture>
+    </a>
+  </p>
+  <p><strong>Fast, deterministic graph analysis, higher-order networks, and 24 layouts in Rust and Python.</strong></p>
+  <p>
+    <a href="https://crates.io/crates/networky-rs"><img src="https://img.shields.io/crates/v/networky-rs?color=1D8A7E&amp;label=networky-rs" alt="networky-rs on crates.io" /></a>
+    <a href="https://crates.io/crates/networky-layout"><img src="https://img.shields.io/crates/v/networky-layout?color=E59520&amp;label=networky-layout" alt="networky-layout on crates.io" /></a>
+    <a href="https://crates.io/crates/networky-hyper"><img src="https://img.shields.io/crates/v/networky-hyper?color=C85A32&amp;label=networky-hyper" alt="networky-hyper on crates.io" /></a>
+    <a href="https://crates.io/crates/networky-io"><img src="https://img.shields.io/crates/v/networky-io?color=1B2A38&amp;label=networky-io" alt="networky-io on crates.io" /></a>
+    <a href="https://docs.rs/networky-rs"><img src="https://img.shields.io/docsrs/networky-rs?color=1D8A7E&amp;label=docs.rs" alt="Rust API docs" /></a>
+    <a href="https://github.com/cvanelteren/networky/pulls"><img src="https://img.shields.io/badge/PRs-welcome-1D8A7E" alt="PRs Welcome" /></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-4A5E70" alt="License Apache-2.0" /></a>
+    <a href="https://github.com/sponsors/cvanelteren"><img src="https://img.shields.io/badge/Sponsor-%E2%99%A5-C85A32" alt="Sponsor" /></a>
+  </p>
+</div>
+
+<p align="center">
+  <a href="./data/SCHEMA.md">
+    <img src="brand/fig_layout_atlas.png" width="880" alt="Layout choice reveals or hides community structure across Zachary karate club and a 3-block stochastic block model" />
+  </a>
+  <br />
+  <sub>24 deterministic 2D and 3D layouts, zero <code>unsafe</code> Rust, identical output across runs and thread counts.</sub>
 </p>
 
-# networky
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="brand/fig_centrality_disagreement.png" alt="Florentine marriage ties and rank divergence across degree, betweenness, eigenvector, and PageRank centralities" />
+      <br />
+      <sub>Compare path, spectral, walk, and electrical centralities on one immutable CSR graph.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="brand/fig_hypergraph_vs_clique.png" alt="Distinct 3-uniform hypergraphs that share identical pairwise clique projections" />
+      <br />
+      <sub>Native hypergraphs (<code>networky-hyper</code>) preserve higher-order structure lost by clique projection.</sub>
+    </td>
+  </tr>
+</table>
 
-Fast, deterministic graph analysis and layout, written in Rust with a Python package.
+### Quickstart
 
-networky covers centralities, Leiden communities, flows, matchings, hypergraphs, 11 file
-formats, and 24 layout algorithms. The Rust crates forbid `unsafe`. The same input and seed
-always give the same output, with or without parallel workers.
+| Language | Install |
+| --- | --- |
+| Rust | `cargo add networky-rs networky-layout` *(also `networky-hyper`, `networky-io`)* |
+| Python | `pip install "git+https://github.com/cvanelteren/networky.git"` *(PyPI package pending)* |
 
-## Python
-
-```sh
-pip install networky
-```
-
-```python
-import networky as ny
-
-karate = ny.karate_club()
-communities = karate.leiden()
-positions = ny.layout.force_atlas2(karate)
-print(communities.count, ny.layout.layout_metrics(karate, positions))
-```
-
-See the [Python guide](python/README.md).
-
-## Rust
-
-```sh
-cargo add networky-rs networky-layout
-```
+**Rust**
 
 ```rust
 use networky::{Centrality, datasets, leiden};
@@ -44,34 +61,49 @@ let karate = datasets::karate_club();
 let communities = leiden(&karate);
 let betweenness = karate.betweenness_hops()?;
 let layout = stress_sgd(&karate, StressSgdOptions::default());
-println!("{}", layout_metrics(&karate, &layout).normalized_stress);
+let metrics = layout_metrics(&karate, &layout);
+println!("{} communities, stress {:.3}", communities.community_count, metrics.normalized_stress);
 ```
 
-| Crate | Contents |
-| --- | --- |
-| [`networky-rs`](crates/networky-rs) | Networks, centralities, communities, flows and matchings. Imported as `networky` |
-| [`networky-layout`](crates/networky-layout) | Layouts in 2D and 3D, quality metrics, overlap removal |
-| [`networky-io`](crates/networky-io) | Reading and writing 11 file formats |
-| [`networky-hyper`](crates/networky-hyper) | Hypergraphs and higher-order measures |
-| [`networky-py`](crates/networky-py) | Bindings behind the Python package, not published on crates.io |
+**Python** *(see [python/README.md](./python/README.md) for the full Python guide)*
 
-## Layouts
+```python
+import networky as ny
+
+karate = ny.karate_club()
+communities = karate.leiden()
+betweenness = karate.betweenness()
+positions = ny.layout.stress_sgd(karate)
+metrics = ny.layout.layout_metrics(karate, positions)
+print(communities.count, round(metrics.normalized_stress, 3))
+```
+
+### Workspace crates
+
+| Crate | Version | Scope |
+| --- | --- | --- |
+| [`networky-rs`](./crates/networky-rs) | [`crates.io`](https://crates.io/crates/networky-rs) / [`docs.rs`](https://docs.rs/networky-rs) | Immutable CSR `Network` and `DiNetwork`, centralities, Leiden communities, Ricci curvature, flows, matchings (imported as `networky`) |
+| [`networky-layout`](./crates/networky-layout) | [`crates.io`](https://crates.io/crates/networky-layout) / [`docs.rs`](https://docs.rs/networky-layout) | 24 deterministic 2D and 3D layouts, quantitative layout quality metrics, overlap removal |
+| [`networky-hyper`](./crates/networky-hyper) | [`crates.io`](https://crates.io/crates/networky-hyper) / [`docs.rs`](https://docs.rs/networky-hyper) | Higher-order hypergraphs, s-walks, nonlinear and tensor eigenvectors, hypergraph communities and curvature |
+| [`networky-io`](./crates/networky-io) | [`crates.io`](https://crates.io/crates/networky-io) / [`docs.rs`](https://docs.rs/networky-io) | Readers and writers for 11 graph file formats (GraphML, GEXF, GML, Pajek, DOT, JSON, Matrix Market, CSV/TSV, edge/adjacency lists) |
+| [`networky-py`](./crates/networky-py) | [Python guide](./python/README.md) | PyO3 bindings backing `import networky` with NumPy zero-copy arrays and `.pyi` type stubs |
+
+### 24 deterministic layouts
 
 | Family | Algorithms |
 | --- | --- |
-| Force | ForceAtlas2 and Fruchterman-Reingold, each in 2D and 3D |
-| Stress | Stress SGD and PivotMDS, each in 2D and 3D |
-| Spectral | Laplacian eigenvectors in 2D and 3D |
+| Force | ForceAtlas2 (2D, 3D), Fruchterman-Reingold (2D, 3D) |
+| Stress | Stress SGD (2D, 3D), PivotMDS (2D, 3D) |
+| Spectral | Normalized Laplacian eigenvectors (2D, 3D) |
 | Multilevel | Coarsening with level-by-level refinement |
 | Community | Leiden backbone, community ring |
 | Geometric | Circular, spiral, arc, concentric, onion shell, hive plot |
-| Tree | Radial tree, hyperbolic tree in the Poincare disk |
+| Tree | Radial tree, hyperbolic Poincare disk |
 | Layered | Sugiyama, bipartite, multipartite |
 
-[`data/showcase_graphs.json`](data/showcase_graphs.json) holds all 24 layouts for nine
-networks, with scores and quality metrics. The [schema](data/SCHEMA.md) describes it.
+[`data/showcase_graphs.json`](./data/showcase_graphs.json) bundles all 24 layouts, node/edge scores, and layout quality metrics across nine benchmark networks (see [`data/SCHEMA.md`](./data/SCHEMA.md)).
 
-## Development
+### Development
 
 ```sh
 cargo test --workspace --release
@@ -82,26 +114,22 @@ maturin develop --release --extras test
 pytest
 ```
 
-Release artifacts for PyPI. The flags select a widely compatible Linux wheel and keep local
-paths out of the binary:
+### Citation and license
 
-```sh
-pip install "maturin[zig]" twine
-RUSTFLAGS="--remap-path-prefix=$HOME=/build" \
-  maturin build --zig --compatibility manylinux_2_17 --sdist -o target/wheels
-twine check --strict target/wheels/*
+If `networky` contributes to published work, please cite it (see [CITATION.cff](./CITATION.cff)):
+
+```bibtex
+@software{van_elteren_networky,
+  author  = {van Elteren, Casper},
+  title   = {networky: fast, deterministic graph analysis and layout},
+  year    = {2026},
+  version = {0.1.0},
+  url     = {https://github.com/cvanelteren/networky}
+}
 ```
 
-The crates depend on each other, so publish them in this order: `networky-rs`,
-`networky-hyper`, `networky-io`, `networky-layout`.
+Licensed under **Apache-2.0** (see [LICENSE](./LICENSE)). Redistributions and derivative works must retain the attribution notice in [NOTICE](./NOTICE). Third-party portions are listed in [LICENSE-THIRD-PARTY](./LICENSE-THIRD-PARTY).
 
-## Citation
-
-If networky contributes to published work, please cite it with the metadata in
-[CITATION.cff](CITATION.cff).
-
-## License
-
-Apache-2.0, see [LICENSE](LICENSE). Redistributions and derivative works must keep the
-attribution in [NOTICE](NOTICE). Third-party portions are listed in
-[LICENSE-THIRD-PARTY](LICENSE-THIRD-PARTY).
+<p align="center">
+  <a href="https://docs.rs/networky-rs">Rust Docs</a> | <a href="./python/README.md">Python Guide</a> | <a href="./data/SCHEMA.md">Showcase Schema</a> | <a href="./brand/BRAND.md">Brand Kit</a> | <a href="./CITATION.cff">Cite</a> | <a href="./LICENSE">License</a> | <a href="https://github.com/sponsors/cvanelteren">Support the dev ♥</a>
+</p>

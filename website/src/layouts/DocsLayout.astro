@@ -1,0 +1,310 @@
+---
+import BaseLayout from "./BaseLayout.astro";
+import Sidebar from "../components/Sidebar.astro";
+import { getPrevNext, getSectionTone, type SectionTone } from "../lib/navigation";
+import { stripBase, withBase } from "../lib/url";
+
+export interface TocHeading {
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  title: string;
+  seoTitle?: string;
+  description?: string;
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: "website" | "article";
+  keywords?: string;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  /** Section name, used in breadcrumb data. Networky shows no label above the title. */
+  section?: string;
+  tone?: SectionTone;
+  headings?: TocHeading[];
+  wide?: boolean;
+}
+
+const {
+  title,
+  seoTitle,
+  description,
+  ogImage = "/og-card.png",
+  ogImageAlt,
+  ogType = "article",
+  keywords,
+  jsonLd,
+  section,
+  tone: toneProp,
+  headings = [],
+  wide = false,
+} = Astro.props;
+
+const current = stripBase(Astro.url.pathname);
+const tone = toneProp ?? getSectionTone(current);
+const { prev, next } = getPrevNext(current);
+
+const origin =
+  Astro.site ??
+  import.meta.env.SITE_URL ??
+  (import.meta.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${import.meta.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : undefined);
+const absolute = (path: string) => (origin ? new URL(path, origin).href : path);
+const canonicalUrl = absolute(withBase(current));
+const homeUrl = absolute(withBase("/"));
+const ogImageUrl = /^https?:\/\//.test(ogImage) ? ogImage : absolute(withBase(ogImage));
+
+const breadcrumbItems: Record<string, unknown>[] = [
+  {
+    "@type": "ListItem",
+    position: 1,
+    name: "Home",
+    item: homeUrl,
+  },
+];
+
+if (current.startsWith("/api/") && current !== "/api") {
+  breadcrumbItems.push({
+    "@type": "ListItem",
+    position: 2,
+    name: "API reference",
+    item: absolute(withBase("/api")),
+  });
+  breadcrumbItems.push({
+    "@type": "ListItem",
+    position: 3,
+    name: title,
+    item: canonicalUrl,
+  });
+} else if (current !== "/") {
+  breadcrumbItems.push({
+    "@type": "ListItem",
+    position: 2,
+    name: title,
+    item: canonicalUrl,
+  });
+}
+
+const techArticleLd: Record<string, unknown> = {
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  ...(section ? { articleSection: section } : {}),
+  headline: seoTitle ?? title,
+  ...(description ? { description } : {}),
+  url: canonicalUrl,
+  image: ogImageUrl,
+  inLanguage: "en",
+  author: {
+    "@type": "Person",
+    name: "Casper van Elteren",
+  },
+  publisher: {
+    "@type": "Organization",
+    name: "Networky",
+    url: homeUrl,
+    logo: {
+      "@type": "ImageObject",
+      url: absolute(withBase("/logo-dark.svg")),
+    },
+  },
+  mainEntityOfPage: {
+    "@type": "WebPage",
+    "@id": canonicalUrl,
+  },
+};
+
+const breadcrumbLd: Record<string, unknown> = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: breadcrumbItems,
+};
+
+const extraJsonLd = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const mergedJsonLd = [techArticleLd, breadcrumbLd, ...extraJsonLd];
+---
+
+<BaseLayout
+  title={title}
+  seoTitle={seoTitle}
+  description={description}
+  ogImage={ogImage}
+  ogImageAlt={ogImageAlt ?? `${title} — Networky documentation`}
+  ogType={ogType}
+  keywords={keywords}
+  jsonLd={mergedJsonLd}
+  showSidebarToggle={true}
+  tone={tone}
+>
+  <div class="plt-docs-shell">
+    <div class:list={["plt-docs-body", { "is-wide": wide }]}>
+      <main id="main" class="plt-docs-main">
+        <header class="plt-doc-header">
+          <h1 class="plt-doc-title">{title}</h1>
+          {description && <p class="plt-doc-lead">{description}</p>}
+        </header>
+
+        <article class="plt-prose">
+          <slot />
+        </article>
+
+        {
+          (prev || next) && (
+            <nav class="plt-pager" aria-label="Page navigation">
+              {prev && (
+                <a href={withBase(prev.href)} rel="prev" class="plt-pager-link">
+                  <span class="plt-pager-dir">Previous</span>
+                  <span class="plt-pager-label">{prev.label}</span>
+                </a>
+              )}
+              {next && (
+                <a href={withBase(next.href)} rel="next" class="plt-pager-link">
+                  <span class="plt-pager-dir">Next</span>
+                  <span class="plt-pager-label">{next.label}</span>
+                </a>
+              )}
+            </nav>
+          )
+        }
+      </main>
+    </div>
+
+    <Sidebar headings={headings} />
+  </div>
+</BaseLayout>
+
+<script>
+  // Use the header toggle so the drawer, backdrop and expanded state stay in sync.
+  document.querySelectorAll('[data-sidebar] a[href^="#"]').forEach((link) => {
+    link.addEventListener("click", () => {
+      document.querySelector<HTMLButtonElement>('[data-sidebar-toggle][aria-expanded="true"]')?.click();
+    });
+  });
+
+  // Mark the current section in the "On this page" list.
+  const spy = [...document.querySelectorAll<HTMLAnchorElement>('.plt-toc-link[href^="#"]')]
+    .map((link) => ({ link, target: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
+    .filter((item) => item.target);
+  if (spy.length) {
+    const update = () => {
+      const limit = Math.min(innerHeight * 0.28, 220);
+      const passed = spy.filter(({ target }) => target!.getBoundingClientRect().top <= limit);
+      const current = passed.at(-1) ?? spy[0];
+      spy.forEach((item) =>
+        item === current
+          ? item.link.setAttribute("aria-current", "location")
+          : item.link.removeAttribute("aria-current"),
+      );
+    };
+    update();
+    addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
+  }
+</script>
+
+<style>
+  .plt-docs-shell {
+    max-width: var(--container-max);
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .plt-docs-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    justify-content: flex-start;
+    padding: 2.5rem 3rem 1rem 2.25rem;
+  }
+
+  .plt-docs-main {
+    width: 100%;
+    min-width: 0;
+    max-width: 50rem;
+  }
+
+  .plt-docs-body.is-wide .plt-docs-main {
+    max-width: 64rem;
+  }
+
+  .plt-doc-header {
+    margin-bottom: 1.75rem;
+  }
+
+  .plt-doc-title {
+    font-family: var(--font-serif);
+    font-size: clamp(2.15rem, 3.6vw, 2.95rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.06;
+    color: var(--ink);
+    margin: 0;
+  }
+
+  .plt-doc-lead {
+    margin: 0.65rem 0 0;
+    max-width: 46rem;
+    font-size: 1.07rem;
+    line-height: 1.62;
+    color: var(--ink-muted);
+  }
+
+  .plt-pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 3rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .plt-pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    justify-self: start;
+    color: var(--ink);
+  }
+
+  .plt-pager-link[rel="next"] {
+    grid-column: 2;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .plt-pager-dir {
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+  }
+
+  .plt-pager-label {
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    line-height: 1.3;
+  }
+
+  .plt-pager-link:hover .plt-pager-label {
+    color: var(--page-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (max-width: 1024px) {
+    .plt-docs-body {
+      padding: 1.85rem 1.25rem 0.5rem;
+    }
+
+    .plt-docs-shell :global([data-sidebar]:not([data-open="true"])) {
+      visibility: hidden;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plt-docs-shell :global([data-sidebar]) {
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,241 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import Icon from '../../components/Icon.astro'
+import catalog from '../../data/api_catalog.json'
+
+const { counts, domains } = catalog
+const bySlug = new Map(catalog.symbols.map((entry) => [entry.slug, entry]))
+const languages = [
+  ['all', 'All', counts.total],
+  ['rust', 'Rust', counts.by_language.rust],
+  ['python', 'Python', counts.by_language.python],
+] as const
+const id = (domain: string, group: string) => `${domain}-${group.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+---
+
+<BaseLayout
+  title="API reference"
+  description={`Search ${counts.total} networky symbols for Rust and Python.`}
+  activeNav="api"
+>
+  <div class="intro">
+    <span class="kicker">Rust and Python</span>
+    <h1>API <em>reference</em></h1>
+    <p class="lead">
+      Every public symbol has its own page with a signature, its parameters and an example that was
+      run against the source.
+    </p>
+  </div>
+
+  <search class="tools">
+    <label class="find">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M16.5 16.5 21 21M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"></path></svg>
+      <span class="hidden">Search the API</span>
+      <input id="query" type="search" placeholder="Search names, types and descriptions" autocomplete="off" spellcheck="false" aria-controls="results" />
+      <kbd>/</kbd>
+    </label>
+    <div class="line">
+      <div class="choices" role="group" aria-label="Domain">
+        <button type="button" data-domain="all" aria-pressed="true">All domains</button>
+        {domains.map((d) => (
+          <button type="button" data-domain={d.id} aria-pressed="false">{d.title}</button>
+        ))}
+      </div>
+    </div>
+    <div class="line">
+      <div class="choices" role="group" aria-label="Language">
+        {languages.map(([key, label, count]) => (
+          <button type="button" data-lang={key} aria-pressed={key === 'all' ? 'true' : 'false'}>
+            {label} <span class="mono">{count}</span>
+          </button>
+        ))}
+      </div>
+      <p id="count" class="mono" role="status">{counts.total} symbols</p>
+    </div>
+  </search>
+
+  <div class="directory">
+    <nav class="side" aria-label="API sections">
+      {domains.map((d) => (
+        <div data-side={d.id}>
+          <a class="top" href={`#${d.id}`}>{d.title} <span class="mono">{d.count}</span></a>
+          <ul>
+            {d.groups.map((g) => (
+              <li data-side-group={id(d.id, g.title)}><a href={`#${id(d.id, g.title)}`}>{g.title}</a></li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+
+    <div id="results">
+      {domains.map((d) => (
+        <section class="domain" id={d.id} data-section={d.id}>
+          <h2>{d.title}</h2>
+          <p>{d.blurb}</p>
+          {d.groups.map((g) => (
+            <details open id={id(d.id, g.title)}>
+              <summary><Icon name="down" /><h3>{g.title}</h3><span class="mono" data-total={g.slugs.length}>{g.slugs.length}</span></summary>
+              <ul class="rows">
+                {g.slugs.map((slug) => {
+                  const e = bySlug.get(slug)!
+                  return (
+                    <li data-lang={e.lang} data-text={[e.path, e.kind, e.desc, ...e.params.map((p) => p.name)].join(" ").toLowerCase()}>
+                      <a href={`/api/${slug}/`}>
+                        <code>{e.symbol}</code>
+                        <span class="desc">{e.desc}</span>
+                        <span class:list={['badge', e.lang]}>{e.lang === 'rust' ? 'Rust' : 'Python'}</span>
+                      </a>
+                    </li>
+                  )
+                })}
+              </ul>
+            </details>
+          ))}
+        </section>
+      ))}
+      <div id="empty" hidden>
+        <h2>No match</h2>
+        <p>No symbol fits this search and these filters.</p>
+        <button type="button" id="reset" class="action">Clear search and filters</button>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  const $ = <T extends Element>(q: string) => document.querySelector<T>(q)!
+  const query = $<HTMLInputElement>('#query')
+  const count = $('#count')
+  const groups = [...document.querySelectorAll<HTMLDetailsElement>('#results details')].map((el) => ({
+    el,
+    label: el.querySelector<HTMLElement>('[data-total]')!,
+    side: document.querySelector<HTMLElement>(`[data-side-group="${el.id}"]`)!,
+    domain: el.closest<HTMLElement>('[data-section]')!.dataset.section!,
+    rows: [...el.querySelectorAll<HTMLElement>('li')].map((row) => ({
+      row,
+      lang: row.dataset.lang!,
+      text: row.dataset.text!,
+    })),
+  }))
+  const state = { q: '', lang: 'all', domain: 'all' }
+
+  function apply(save = true) {
+    const words = state.q.toLowerCase().split(/\s+/).filter(Boolean)
+    const domains = new Set<string>()
+    let shown = 0
+    for (const g of groups) {
+      let hits = 0
+      for (const { row, lang, text } of g.rows) {
+        const hit =
+          (state.domain === 'all' || state.domain === g.domain) &&
+          (state.lang === 'all' || state.lang === lang) &&
+          words.every((word) => text.includes(word))
+        row.hidden = !hit
+        if (hit) hits++
+      }
+      g.el.hidden = g.side.hidden = hits === 0
+      g.label.textContent = String(hits)
+      if (hits) domains.add(g.domain)
+      if (hits && words.length) g.el.open = true
+      shown += hits
+    }
+    for (const el of document.querySelectorAll<HTMLElement>('[data-section],[data-side]'))
+      el.hidden = !domains.has(el.dataset.section ?? el.dataset.side!)
+    $<HTMLElement>('#empty').hidden = shown > 0
+    count.textContent = `${shown} ${shown === 1 ? 'symbol' : 'symbols'}`
+    for (const b of document.querySelectorAll<HTMLElement>('.tools button')) {
+      const on = b.dataset.lang ? b.dataset.lang === state.lang : b.dataset.domain === state.domain
+      b.setAttribute('aria-pressed', String(on))
+    }
+    if (!save) return
+    const params = new URLSearchParams()
+    if (state.q) params.set('q', state.q)
+    if (state.lang !== 'all') params.set('lang', state.lang)
+    if (state.domain !== 'all') params.set('domain', state.domain)
+    const search = params.toString()
+    history.replaceState(null, '', location.pathname + (search ? `?${search}` : '') + location.hash)
+  }
+
+  function load() {
+    const params = new URLSearchParams(location.search)
+    const known = (name: 'lang' | 'domain') => {
+      const value = params.get(name) ?? 'all'
+      return document.querySelector(`.tools [data-${name}="${CSS.escape(value)}"]`) ? value : 'all'
+    }
+    Object.assign(state, { q: params.get('q') ?? '', lang: known('lang'), domain: known('domain') })
+    query.value = state.q
+    apply(false)
+  }
+
+  query.addEventListener('input', () => {
+    state.q = query.value.trim()
+    apply()
+  })
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.tools button'))
+    b.addEventListener('click', () => {
+      if (b.dataset.lang) state.lang = b.dataset.lang
+      else state.domain = b.dataset.domain!
+      apply()
+    })
+  $('#reset').addEventListener('click', () => {
+    Object.assign(state, { q: '', lang: 'all', domain: 'all' })
+    query.value = ''
+    apply()
+    query.focus()
+  })
+  document.addEventListener('keydown', (e) => {
+    const typing = (e.target as Element).closest?.('input,select,textarea,[contenteditable]')
+    if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault()
+      query.focus()
+    }
+  })
+  load()
+</script>
+
+<style>
+  [hidden] { display: none !important }
+  .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .tools { display: grid; gap: 6px; border-block: 1px solid var(--line); padding: 20px 0 10px }
+  .find { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 0 16px; color: var(--muted) }
+  .find:focus-within { border-color: var(--teal); outline: 2px solid var(--teal); outline-offset: 1px }
+  input { flex: 1; min-width: 0; height: 54px; border: 0; background: none; color: var(--ink); font: 19px var(--sans); outline: none }
+  input::placeholder { color: var(--muted); opacity: 1 }
+  kbd { font: 13px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 2px 8px }
+  .directory { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 56px; padding-top: 36px }
+  .side { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow-y: auto; display: grid; gap: 18px; margin: 0; font-size: 15px; line-height: 1.35 }
+  .side ul, .rows { list-style: none; margin: 0; padding: 0 }
+  .side .top { font-weight: 650; display: flex; justify-content: space-between; gap: 10px; padding-right: 12px }
+  .side li a { display: block; padding: 3px 0; color: var(--muted); font-weight: 400 }
+  .side li a:hover { color: var(--accent) }
+  #results { min-height: 60vh; min-width: 0 }
+  .domain { scroll-margin-top: 20px }
+  .domain + .domain { margin-top: 64px }
+  .domain h2 { font-size: 38px }
+  .domain > p { margin: 10px 0 20px }
+  details { border-top: 1px solid var(--line); scroll-margin-top: 16px }
+  summary { display: flex; align-items: center; gap: 10px; padding: 15px 0; cursor: pointer; list-style: none }
+  summary::-webkit-details-marker { display: none }
+  summary h3 { font-size: 23px }
+  summary :global(.icon) { width: 17px; color: var(--muted); transform: rotate(-90deg); transition: transform 0.15s }
+  details[open] summary :global(.icon) { transform: none }
+  .rows { padding-bottom: 20px; content-visibility: auto; contain-intrinsic-size: auto 500px }
+  .rows a { display: grid; grid-template-columns: minmax(0, 270px) minmax(0, 1fr) 58px; gap: 20px; align-items: baseline; padding: 7px 10px; border-radius: 5px }
+  .rows a:hover, .rows a:focus-visible { background: var(--surface); outline-offset: -2px }
+  .rows code { font-size: 14px; color: var(--accent); overflow-wrap: anywhere }
+  .desc { font-size: 16px; line-height: 1.4; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+  .badge { font: 12px var(--mono); justify-self: end; color: var(--rust) }
+  .badge.python { color: var(--blue) }
+  #empty { display: grid; gap: 14px; justify-items: start }
+  @media (max-width: 900px) {
+    .directory { grid-template-columns: minmax(0, 1fr) }
+    .side { display: none }
+  }
+  @media (max-width: 640px) {
+    .rows a { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0 }
+    .rows .desc { grid-row: 2; grid-column: 1 / -1 }
+    kbd { display: none }
+    input { font-size: 17px }
+  }
+</style>

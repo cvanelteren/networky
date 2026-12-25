@@ -9,3 +9,12 @@ __pycache__/
 .venv/
 node_modules/
 .DS_Store
+
+# Website build output and local screenshots
+/website/dist/
+/website/.astro/
+/website/.cache/
+/website/.qa-screenshots/
+
+# Local design drafts
+/design-mockups/

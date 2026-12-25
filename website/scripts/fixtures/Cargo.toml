@@ -1,0 +1,11 @@
+[package]
+name = "atlas-fixtures"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+[dependencies]
+networky = {package = "networky-rs",path = "../../../crates/networky-rs"}
+networky-layout = {path = "../../../crates/networky-layout"}
+serde_json = "1"

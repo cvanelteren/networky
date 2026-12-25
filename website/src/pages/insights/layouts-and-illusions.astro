@@ -1,0 +1,446 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro'
+import { graphs, payload } from '../../lib/data'
+import { draw, fit, indices } from '../../lib/graph'
+import { withBase } from '../../lib/url'
+
+const random = graphs.find((g) => g.id === 'random')!
+
+const essays = [
+  { href: '/insights/centrality-disagreement', label: 'Centrality is not one thing' },
+  { href: '/insights/hypergraphs-beyond-cliques', label: 'Pairwise projections' },
+  { href: '/insights/layouts-and-illusions', label: 'Reading layouts' },
+] as const
+
+const headings = [
+  { slug: 'experiment', text: 'Interactive experiment' },
+  { slug: 'orientation', text: 'Which way is up?' },
+  { slug: 'random-islands', text: 'Islands in a random graph' },
+  { slug: 'repeatability', text: 'Repeat the drawing' },
+]
+---
+
+<DocsLayout
+  title="Reading Layouts Without Fooling Yourself"
+  seoTitle="Reading Layouts Without Fooling Yourself | Networky Insights"
+  description="Keep all 78 ties fixed. Move the 34 members around the page."
+  section="Guide"
+  tone="guide"
+  headings={headings}
+  wide={true}
+>
+  <nav class="plt-crumb-bar plt-wide" aria-label="Breadcrumb">
+    <a href={withBase('/insights')}>Insights</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Reading Layouts Without Fooling Yourself</span>
+  </nav>
+
+  <nav class="plt-essay-switch plt-wide" aria-label="Insights essays">
+    <a href={withBase('/insights')}>All insights</a>
+    {
+      essays.map((e) => (
+        <a
+          href={withBase(e.href)}
+          aria-current={e.href === '/insights/layouts-and-illusions' ? 'page' : undefined}
+        >
+          {e.label}
+        </a>
+      ))
+    }
+  </nav>
+
+  <h2 id="experiment">Interactive experiment</h2>
+  <p>
+    Switch layout algorithms, change the random seed, rotate the plane, or reflect left and right.
+    Every transformation keeps the exact same 34 nodes and 78 edges.
+  </p>
+
+  <figure class="plt-showcase-plate plt-wide" data-illusions-plate>
+    <div class="plt-exp-bar">
+      <div class="plt-exp-choices" role="group" aria-label="Layout algorithm">
+        {
+          ['ForceAtlas2', 'Stress SGD', 'Onion shell', 'Circular'].map((m, i) => (
+            <button type="button" aria-pressed={i === 0}>
+              {m}
+            </button>
+          ))
+        }
+      </div>
+      <label class="plt-exp-picker">
+        <span>Seed</span>
+        <select id="seed" class="plt-exp-select">
+          <option>42</option>
+          <option>7</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="plt-exp-stage">
+      <div id="map" class="plt-exp-map"></div>
+      <div class="plt-exp-controls">
+        <label class="plt-exp-ctrl">
+          <span>Rotate</span>
+          <input type="range" min="0" max="360" value="0" />
+        </label>
+        <label class="plt-exp-ctrl">
+          <input id="mirror" type="checkbox" />
+          <span>Reflect</span>
+        </label>
+        <button type="button" id="reset" class="plt-btn">Reset view</button>
+      </div>
+    </div>
+
+    <figcaption class="plt-showcase-caption" id="answer" aria-live="polite"></figcaption>
+
+    <script
+      is:inline
+      type="application/json"
+      id="graphs"
+      set:html={payload(
+        ['karate'],
+        ['force_atlas2', 'seed7', 'stress_sgd', 'onion_shell_layout', 'circular_layout'],
+      )}
+    />
+  </figure>
+
+  <h2 id="orientation">Which way is up?</h2>
+  <p>
+    Reflection swaps left and right while preserving distances and crossings. In the onion layout,
+    wider outer rings give peripheral nodes more room. Count the nodes before judging group size.
+  </p>
+
+  <h2 id="random-islands">Islands in a random graph</h2>
+  <figure class="plt-showcase-plate plt-wide">
+    <div class="plt-er-twins">
+      {
+        ['ForceAtlas2', 'Circular'].map((m, i) => (
+          <div class="plt-er-panel">
+            <div
+              set:html={draw(random, fit(random.positions[i ? 'circular_layout' : 'force_atlas2']), {
+                colors: indices(random).map(() => 0),
+                size: 0.72,
+              })}
+            />
+            <span class="font-mono plt-er-label">{m}</span>
+          </div>
+        ))
+      }
+    </div>
+    <figcaption class="plt-showcase-caption">
+      One Erdős–Rényi sample, {random.labels.length} nodes and {random.edges.length} edges. Each
+      pair had the same chance to form a tie. Neither view uses planted groups.
+    </figcaption>
+  </figure>
+  <p>
+    Apparent clusters can arise by chance. Compare modularity against randomized graphs with the
+    same degrees.
+  </p>
+
+  <h2 id="repeatability">Repeat the drawing</h2>
+  <p>
+    Change the ForceAtlas2 seed from 42 to 7. The positions shift while group colors stay fixed.
+    Save the node order, options, seed and coordinates for reproducibility. Compare all 24 layout
+    algorithms interactively in the <a href={withBase('/layouts')}>Layout atlas</a>.
+  </p>
+
+  <nav class="plt-pager plt-wide" aria-label="Essay navigation">
+    <a rel="prev" class="plt-pager-link" href={withBase('/insights/hypergraphs-beyond-cliques')}>
+      <span class="plt-pager-dir">Previous</span>
+      <span class="plt-pager-label">Why Pairwise Projections Destroy Group Structure</span>
+    </a>
+    <a rel="next" class="plt-pager-link" href={withBase('/layouts')}>
+      <span class="plt-pager-dir">Next</span>
+      <span class="plt-pager-label">Compare all 24 layouts</span>
+    </a>
+  </nav>
+</DocsLayout>
+
+<script>
+  import { readGraphs, fit, draw } from '../../lib/graph'
+
+  const plate = document.querySelector<HTMLElement>('[data-illusions-plate]')!
+  const g = readGraphs()[0]
+  const sel = document.querySelector<HTMLSelectElement>('#seed')!
+  const buttons = plate.querySelectorAll<HTMLButtonElement>('.plt-exp-choices button')
+  const rot = plate.querySelector<HTMLInputElement>('[type="range"]')!
+  const flip = document.querySelector<HTMLInputElement>('#mirror')!
+  let method = 0
+
+  function render() {
+    const key = [
+      sel.value === '7' ? 'seed7' : 'force_atlas2',
+      'stress_sgd',
+      'onion_shell_layout',
+      'circular_layout',
+    ][method]
+    sel.disabled = method !== 0
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === method)))
+    const p = fit(g.positions[key], 620, 324, 26, (+rot.value * Math.PI) / 180)
+    if (flip.checked) p.forEach((a) => (a[0] = 620 - a[0]))
+    document.querySelector('#map')!.innerHTML = draw(g, p, {
+      w: 620,
+      h: 324,
+      labels: [0, 33],
+      size: 0.89,
+    })
+    document.querySelector('#answer')!.textContent =
+      [
+        'ForceAtlas2 starts from seeded coordinates.',
+        'Stress SGD tries to preserve hop distances.',
+        'The peeling sequence sets the radii.',
+        'Every node sits on one circle.',
+      ][method] + ' Member 0 retains 16 neighbors and member 33 retains 17.'
+  }
+
+  sel.onchange = flip.onchange = rot.oninput = render
+  buttons.forEach((b, i) => {
+    b.onclick = () => {
+      method = i
+      render()
+    }
+  })
+  document.querySelector<HTMLButtonElement>('#reset')!.onclick = () => {
+    rot.value = '0'
+    flip.checked = false
+    method = 0
+    sel.value = '42'
+    render()
+  }
+  render()
+</script>
+
+<style>
+  .plt-crumb-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 1rem;
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  .plt-crumb-bar a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: var(--accent-border);
+    text-underline-offset: 0.22em;
+  }
+
+  .plt-essay-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+    margin: 0 0 1.75rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+  }
+
+  .plt-essay-switch a {
+    padding: 0.3rem 0.78rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--bg-elevated);
+    color: var(--ink-muted);
+    text-decoration: none !important;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+
+  .plt-essay-switch a:hover {
+    color: var(--ink);
+    border-color: var(--ink-muted);
+  }
+
+  .plt-essay-switch a[aria-current='page'] {
+    color: var(--ink);
+    border-color: var(--page-accent-border);
+    background: var(--page-accent-soft);
+  }
+
+  .plt-showcase-plate {
+    margin: 1.25rem 0 2rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    overflow: hidden;
+  }
+
+  .plt-exp-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .plt-exp-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+  }
+
+  .plt-exp-choices button {
+    padding: 0.32rem 0.85rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--bg);
+    color: var(--ink-muted);
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+
+  .plt-exp-choices button:hover {
+    color: var(--ink);
+    border-color: var(--ink-muted);
+  }
+
+  .plt-exp-choices button[aria-pressed='true'] {
+    color: var(--ink);
+    border-color: var(--page-accent-border);
+    background: var(--page-accent-soft);
+  }
+
+  .plt-exp-picker,
+  .plt-exp-ctrl {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  .plt-exp-select {
+    padding: 0.4rem 0.65rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+
+  .plt-exp-stage {
+    padding: 1rem;
+  }
+
+  .plt-exp-map {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    padding: 0.5rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .plt-exp-map :global(svg) {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .plt-exp-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+  }
+
+  .plt-exp-controls input {
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .plt-exp-controls .plt-btn {
+    padding: 0.38rem 0.85rem;
+    font-size: 0.84rem;
+  }
+
+  .plt-er-twins {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .plt-er-panel {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    padding: 0.75rem;
+    text-align: center;
+  }
+
+  .plt-er-label {
+    display: inline-block;
+    margin-top: 0.45rem;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+  }
+
+  .plt-showcase-caption {
+    padding: 0.7rem 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  .plt-pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 3rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .plt-pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    justify-self: start;
+    color: var(--ink);
+    text-decoration: none !important;
+  }
+
+  .plt-pager-link[rel='next'] {
+    grid-column: 2;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .plt-pager-dir {
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+  }
+
+  .plt-pager-label {
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    line-height: 1.3;
+  }
+
+  .plt-pager-link:hover .plt-pager-label {
+    color: var(--page-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (max-width: 680px) {
+    .plt-er-twins {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 0.85rem;
+    }
+
+    .plt-exp-stage {
+      padding: 0.85rem;
+    }
+
+    .plt-exp-controls input[type='range'] {
+      width: 120px;
+    }
+  }
+</style>

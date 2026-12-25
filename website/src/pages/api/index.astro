@@ -1,0 +1,621 @@
+---
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import ApiLanguageGuide from "../../components/ApiLanguageGuide.astro";
+import ApiNetworkExplorer from "../../components/ApiNetworkExplorer.astro";
+import { withBase } from "../../lib/url";
+import {
+  byLanguage,
+  counts,
+  crates,
+  domains,
+  equivalents,
+  groupId,
+  label,
+  pick,
+  shortSignature,
+  shortTitles,
+} from "./_catalog";
+
+const { python, rust } = counts.by_language;
+
+const COMMANDS: Record<string, string> = {
+  core: "import networky as ny",
+  centrality: "g.betweenness()",
+  community: "g.leiden()",
+  layout: "ny.layout.stress_sgd(g)",
+  hyper: "ny.Hypergraph(...)",
+  io: "ny.io.read(path)",
+};
+
+const sections = domains.map((domain) => ({
+  ...domain,
+  groups: domain.groups.map(({ title, slugs }) => ({
+    id: groupId(domain.id, title),
+    title,
+    items: byLanguage(pick(slugs)),
+  })),
+}));
+
+const packages = [
+  {
+    name: "networky",
+    install: "import networky as ny",
+    kind: "Python package",
+    desc: "Python bindings to all four crates. Results are NumPy arrays, settings are keyword arguments, and errors are exceptions.",
+  },
+  ...crates.map((crate) => ({
+    name: crate.package,
+    install: `cargo add ${crate.package}`,
+    kind: crate.package === crate.name ? "Rust crate" : `Rust crate, imported as ${crate.lib}`,
+    desc: `${crate.description}.`,
+  })),
+];
+
+const headings = [
+  { slug: "concept-map", text: "API network of networks" },
+  { slug: "rosetta", text: "Code examples" },
+  ...domains.map((d) => ({ slug: d.id, text: `${d.title} (${d.count})` })),
+  { slug: "packages", text: `Packages and crates (${packages.length})` },
+];
+
+const languageFilters = [
+  { id: "all", label: `All (${counts.total})` },
+  { id: "python", label: `Python (${python})` },
+  { id: "rust", label: `Rust (${rust})` },
+];
+
+const paramText = (count: number) => `${count} ${count === 1 ? "param" : "params"}`;
+---
+
+<DocsLayout
+  title="API reference"
+  seoTitle="Networky API Reference | Python and Rust Network Analysis"
+  description={`Search all ${counts.total} public Networky API symbols across ${python} Python and ${rust} Rust entries, with parameters, return values and a runnable example for each.`}
+  keywords="networky api, python network analysis api, rust graph library api, centrality, community detection, graph layout, hypergraph"
+  tone="ref"
+  headings={headings}
+  wide={true}
+>
+  <!-- Interactive Network of Networks -->
+  <section class="plt-api-section plt-wide" id="concept-map-wrap">
+    <h2 id="concept-map">API network of networks</h2>
+    <p class="plt-api-blurb">
+      Click any domain cluster to open its sub-network of symbols, then click any symbol to open its
+      full parameter table and runnable example.
+    </p>
+    <ApiNetworkExplorer />
+  </section>
+
+  <!-- Search & Interface Filters -->
+  <div class="plt-api-toolbar plt-wide" id="search-api" data-api-toolbar>
+    <div class="plt-api-search-row">
+      <input
+        type="search"
+        class="plt-api-search"
+        placeholder={`Search all ${counts.total} symbols: betweenness, leiden, stress_sgd, read_graphml...`}
+        aria-label="Search API symbols, signatures and descriptions"
+        autocomplete="off"
+        spellcheck="false"
+        data-api-search
+      />
+      <span class="plt-api-count" role="status" data-api-count></span>
+    </div>
+
+    <div class="plt-api-pills" role="group" aria-label="Filter by language or domain">
+      {
+        languageFilters.map(({ id, label: text }) => (
+          <button type="button" class="plt-pill" aria-pressed={id === "all" ? "true" : "false"} data-api-lang={id}>
+            {text}
+          </button>
+        ))
+      }
+      {
+        domains.map((d) => (
+          <button type="button" class="plt-pill" aria-pressed="false" data-api-domain={d.id}>
+            {shortTitles[d.id]}
+          </button>
+        ))
+      }
+    </div>
+    <p data-api-empty hidden>
+      No entries match these filters.
+      <button type="button" class="plt-api-reset" data-api-reset>Clear filters</button>
+    </p>
+  </div>
+
+  <!-- Code Examples -->
+  <section class="plt-api-section plt-wide" data-api-block="rosetta">
+    <h2 id="rosetta">Code examples</h2>
+    <p class="plt-api-blurb">
+      The Python package calls the Rust crates directly, so both languages run the same algorithms.
+      These two programs score the Karate Club by betweenness, compute a layout and print the same
+      result.
+    </p>
+    <ApiLanguageGuide />
+  </section>
+
+  <!-- One section per domain, with Python before Rust in every group -->
+  {
+    sections.map((d) => (
+      <section class="plt-api-section plt-wide" data-api-block={d.id}>
+        <div class="plt-api-sec-head">
+          <h2 id={d.id}>
+            {d.title} ({d.count})
+          </h2>
+          <code class="plt-api-command">{COMMANDS[d.id]}</code>
+        </div>
+        <p class="plt-api-blurb">
+          {d.blurb} This section lists {d.python} Python and {d.rust} Rust symbols.
+        </p>
+
+        {d.groups.map(({ id, title, items }) => (
+          <details id={id} class="plt-api-group-box" data-api-group open>
+            <summary>
+              <span>{title}</span>
+              <span class="plt-api-group-count">{items.length}</span>
+            </summary>
+            <dl class="plt-api-list">
+              {items.map((item) => {
+                const [other] = equivalents(item);
+                return (
+                  <div class="plt-api-row" data-api-row data-lang={item.lang} data-path={item.path}>
+                    <dt>
+                      <a href={withBase(`/api/${item.slug}`)} class="plt-api-link">
+                        <code class="plt-api-sym">{item.symbol}</code>
+                      </a>
+                      <span class="plt-api-meta">
+                        {other && (
+                          <>
+                            <a href={withBase(`/api/${other.slug}`)} title={other.symbol}>also in {label(other.lang)}</a>{", "}
+                          </>
+                        )}
+                        {label(item.lang)}, {item.params.length > 0 ? paramText(item.params.length) : item.kind}
+                        {" ->"}
+                      </span>
+                    </dt>
+                    <dd>
+                      <code class="plt-api-sig">{shortSignature(item)}</code>
+                      {item.desc && <p>{item.desc}</p>}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </details>
+        ))}
+      </section>
+    ))
+  }
+
+  <!-- Packages -->
+  <section class="plt-api-section plt-wide" data-api-packages>
+    <h2 id="packages">Packages and crates ({packages.length})</h2>
+    <p class="plt-api-blurb">
+      Use the Python package for everything, or add only the crates you need. See
+      <a href={withBase("/getting-started")}>Getting started</a> for the install commands.
+    </p>
+
+    <dl class="plt-api-list">
+      {
+        packages.map(({ name, install, kind, desc }) => (
+          <div class="plt-be-row">
+            <dt>
+              <strong>{name}</strong>
+              <code>{install}</code>
+            </dt>
+            <dd>
+              <p>{desc}</p>
+              <code>{kind}</code>
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+</DocsLayout>
+
+<script is:inline>
+  (() => {
+    const toolbar = document.querySelector("[data-api-toolbar]");
+    const input = toolbar.querySelector("[data-api-search]");
+    const count = toolbar.querySelector("[data-api-count]");
+    const empty = toolbar.querySelector("[data-api-empty]");
+    const pills = toolbar.querySelectorAll(".plt-pill");
+    const groups = document.querySelectorAll("[data-api-group]");
+    const blocks = document.querySelectorAll("[data-api-block]");
+    const packages = document.querySelector("[data-api-packages]");
+    const rows = Array.from(document.querySelectorAll("[data-api-row]"), (el) => ({
+      el,
+      lang: el.dataset.lang,
+      domain: el.closest("[data-api-block]").dataset.apiBlock,
+      text: [
+        el.dataset.path,
+        el.querySelector(".plt-api-link").textContent,
+        el.querySelector("dd").textContent,
+        el.closest("[data-api-group]").querySelector("summary span").textContent,
+        el.dataset.lang,
+      ]
+        .join(" ")
+        .toLowerCase(),
+    }));
+    let activeLang = "all";
+    let activeDomain = "all";
+
+    function update() {
+      const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const filtered = words.length > 0 || activeLang !== "all" || activeDomain !== "all";
+      let shown = 0;
+      for (const { el, lang, domain, text } of rows) {
+        el.hidden = !(
+          (activeLang === "all" || lang === activeLang) &&
+          (activeDomain === "all" || domain === activeDomain) &&
+          words.every((word) => text.includes(word))
+        );
+        if (!el.hidden) shown++;
+      }
+      for (const group of groups) {
+        const visible = group.querySelectorAll("[data-api-row]:not([hidden])").length;
+        group.hidden = visible === 0;
+        group.querySelector(".plt-api-group-count").textContent = visible;
+        if (words.length && visible) group.open = true;
+      }
+      for (const block of blocks) {
+        block.hidden = block.dataset.apiBlock === "rosetta"
+          ? words.length > 0
+          : !block.querySelector("[data-api-row]:not([hidden])");
+      }
+      packages.hidden = words.length > 0 || activeDomain !== "all";
+      empty.hidden = shown !== 0;
+      count.textContent = filtered
+        ? `${shown} ${shown === 1 ? "match" : "matches"}`
+        : `${shown} symbols`;
+    }
+
+    function filterBy(lang, domain) {
+      activeLang = lang;
+      activeDomain = domain;
+      for (const pill of pills) {
+        const on = pill.dataset.apiDomain
+          ? pill.dataset.apiDomain === domain
+          : pill.dataset.apiLang === lang && (lang !== "all" || domain === "all");
+        pill.setAttribute("aria-pressed", String(on));
+      }
+      document.dispatchEvent(new CustomEvent("api:language", { detail: lang }));
+      update();
+    }
+
+    // Keep the search in the address, so a filtered list can be shared.
+    function remember() {
+      const url = new URL(window.location.href);
+      const state = {
+        q: input.value.trim(),
+        lang: activeLang === "all" ? "" : activeLang,
+        domain: activeDomain === "all" ? "" : activeDomain,
+      };
+      for (const [key, value] of Object.entries(state)) {
+        if (value) url.searchParams.set(key, value);
+        else url.searchParams.delete(key);
+      }
+      window.history.replaceState(window.history.state, "", url);
+    }
+
+    function reset() {
+      input.value = "";
+      filterBy("all", "all");
+      remember();
+    }
+
+    for (const pill of pills) {
+      pill.addEventListener("click", () => {
+        const { apiLang, apiDomain } = pill.dataset;
+        const again = pill.getAttribute("aria-pressed") === "true";
+        if (apiLang === "all") filterBy("all", "all");
+        else if (apiLang) filterBy(again ? "all" : apiLang, activeDomain);
+        else filterBy(activeLang, again ? "all" : apiDomain);
+        remember();
+      });
+    }
+    input.addEventListener("input", () => {
+      update();
+      remember();
+    });
+    toolbar.querySelector("[data-api-reset]").addEventListener("click", () => {
+      reset();
+      input.focus();
+    });
+
+    // A link to a section that the filters hide clears them first.
+    for (const link of document.querySelectorAll('a[href*="#"]')) {
+      if (link.pathname !== location.pathname || !link.hash) continue;
+      const target = document.getElementById(link.hash.slice(1));
+      if (!target) continue;
+      link.addEventListener("click", () => {
+        if (target.closest("[hidden]")) reset();
+      });
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.target.closest?.("input, select, textarea, [contenteditable]")) return;
+      event.preventDefault();
+      input.focus();
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const known = (name, key) => {
+      const value = params.get(name);
+      return Array.from(pills).some((pill) => pill.dataset[key] === value) ? value : "all";
+    };
+    input.value = params.get("q") || "";
+    filterBy(known("lang", "apiLang"), known("domain", "apiDomain"));
+  })();
+</script>
+
+<style>
+  .plt-api-toolbar {
+    margin-bottom: 2rem;
+  }
+
+  .plt-api-search-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .plt-api-search {
+    flex: 1;
+    min-width: 0;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--bg-code);
+    color: var(--ink);
+  }
+
+  .plt-api-search::placeholder,
+  .plt-api-count {
+    color: var(--ink-muted);
+  }
+
+  .plt-api-search:focus-visible {
+    outline-color: var(--page-accent);
+  }
+
+  .plt-api-count {
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    min-width: 6.2rem;
+    text-align: right;
+  }
+
+  .plt-api-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .plt-pill {
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .plt-pill {
+    padding: 0.3rem 0.85rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+  }
+
+  .plt-pill:hover {
+    color: var(--ink);
+    border-color: var(--ink-muted);
+  }
+
+  .plt-pill[aria-pressed="true"] {
+    background: var(--page-accent-soft);
+    border-color: var(--page-accent);
+    color: var(--page-accent);
+  }
+
+  .plt-api-toolbar [data-api-empty] {
+    margin: 1.5rem 0 0;
+  }
+
+  .plt-api-reset {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--page-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  .plt-api-section {
+    margin-bottom: 2.75rem;
+  }
+
+  /* The layout draws a rule above each section heading. Plotato has none on this page. */
+  section.plt-api-section.plt-wide > h2:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .plt-api-sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .plt-api-sec-head h2:first-child {
+    margin-bottom: 0;
+  }
+
+  .plt-api-command {
+    color: var(--ink-secondary);
+    font-size: 0.88rem;
+  }
+
+  .plt-api-blurb {
+    max-width: var(--measure);
+    color: var(--ink-muted);
+    font-size: 0.96rem;
+  }
+
+  .plt-api-group-box {
+    margin: 0 0 1.1rem;
+    border-top: 1px solid var(--border-strong);
+    border-bottom: 0;
+  }
+
+  .plt-api-group-box > summary {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0;
+    padding: 0.72rem 0;
+    font-family: var(--font-serif);
+    font-size: 1.12rem;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .plt-api-group-box > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .plt-api-group-box > summary::before {
+    content: "+ ";
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+    margin-right: 0.45rem;
+  }
+
+  .plt-api-group-box[open] > summary::before {
+    content: "- ";
+  }
+
+  .plt-api-group-box > summary > span:first-child {
+    margin-right: auto;
+  }
+
+  .plt-api-group-count {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+  }
+
+  .plt-api-list,
+  .plt-api-list dd {
+    margin: 0;
+  }
+
+  .plt-api-list > div {
+    border-top: 1px solid var(--border);
+    padding-block: 0.72rem;
+  }
+
+  .plt-api-row dt {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.15rem 1rem;
+  }
+
+  .plt-api-link {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .plt-api-link:hover .plt-api-sym {
+    color: var(--page-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .plt-api-sym {
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  .plt-api-meta {
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+  }
+
+  .plt-api-meta a {
+    color: inherit;
+  }
+
+  .plt-api-meta a:hover {
+    color: var(--page-accent);
+  }
+
+  .plt-api-sig,
+  .plt-be-row code {
+    display: block;
+    margin-top: 0.24rem;
+    color: var(--ink-muted);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .plt-api-list p {
+    margin: 0.35rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .plt-be-row:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(12rem, 27%) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: baseline;
+  }
+
+  .plt-be-row p {
+    margin: 0;
+  }
+
+  @media (max-width: 640px) {
+    .plt-api-pills {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .plt-pill {
+      padding: 0.45rem 0.2rem;
+    }
+
+    .plt-api-row dt {
+      flex-direction: column-reverse;
+    }
+
+    .plt-be-row:not([hidden]) {
+      display: block;
+    }
+
+    .plt-be-row dt {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0 0.75rem;
+      margin-bottom: 0.4rem;
+    }
+  }
+</style>

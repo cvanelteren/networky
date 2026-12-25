@@ -1,0 +1,201 @@
+---
+import { Code } from 'astro:components'
+import { codeTheme } from '../lib/code-theme'
+
+interface Props {
+  tabs: { label: string; lang: 'rust' | 'python' | 'bash'; code: string }[]
+  comparison?: boolean
+  accent?: boolean
+}
+const { tabs, comparison = false, accent = false } = Astro.props
+const standalone = !comparison && tabs.length === 1
+const id = 'code-' + crypto.randomUUID()
+---
+
+{
+  standalone ? (
+    <Code
+      class="pc"
+      data-run={tabs[0].lang}
+      code={tabs[0].code}
+      lang={tabs[0].lang}
+      theme={codeTheme}
+    />
+  ) : (
+    <div
+      class:list={[
+        'pc',
+        comparison ? 'plt-mig-pane' : 'plt-embed-code plt-wide',
+        { 'is-plotato': accent },
+      ]}
+      data-embed-tabs
+    >
+      {comparison && tabs.length === 1 ? (
+        <div class="plt-mig-bar">{tabs[0].label}</div>
+      ) : (
+        <div
+          class:list={['plt-embed-tabbar', { 'plt-mig-bar': comparison }]}
+          role="tablist"
+          aria-label="Code language"
+        >
+          {tabs.map((tab, i) => (
+            <button
+              type="button"
+              role="tab"
+              id={id + '-t' + i}
+              aria-controls={id + '-p' + i}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              tabindex={i === 0 ? 0 : -1}
+              class:list={['plt-embed-tab', { 'is-active': i === 0 }]}
+              data-et-tab={tab.lang}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {tabs.map((tab, i) => (
+        <div
+          class="plt-embed-panel"
+          role={tabs.length > 1 ? 'tabpanel' : undefined}
+          id={id + '-p' + i}
+          aria-labelledby={tabs.length > 1 ? id + '-t' + i : undefined}
+          data-run={tab.lang}
+          data-et-panel={tab.lang}
+          hidden={i !== 0}
+        >
+          <Code code={tab.code} lang={tab.lang} theme={codeTheme} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+<script>
+  for (const root of document.querySelectorAll('[data-embed-tabs]')) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-et-tab]')]
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-et-panel]')]
+    const show = (index: number) => {
+      tabs.forEach((tab, i) => {
+        tab.setAttribute('aria-selected', String(i === index))
+        tab.classList.toggle('is-active', i === index)
+        tab.tabIndex = i === index ? 0 : -1
+      })
+      panels.forEach((panel, i) => {
+        panel.hidden = i !== index
+        panel.querySelector('.plt-code-copy')?.classList.toggle('pc-copy', i === index)
+      })
+    }
+    if (tabs.length) show(0)
+    tabs.forEach((tab, i) => {
+      tab.onclick = () => show(i)
+      tab.onkeydown = (event) => {
+        const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+        if (!step) return
+        event.preventDefault()
+        const next = (i + step + tabs.length) % tabs.length
+        show(next)
+        tabs[next].focus()
+      }
+    })
+  }
+</script>
+
+<style>
+  /* Keep the legacy flex utility .line off Shiki's inline tokens. */
+  :global(.plt-prose pre.astro-code.github-dark-dimmed) {
+    white-space: pre;
+    overflow-wrap: normal;
+  }
+
+  :global(.plt-prose pre.astro-code.github-dark-dimmed .line) {
+    display: inline;
+  }
+
+  .plt-embed-code {
+    margin: 1.25rem 0 2.25rem;
+    border: 1px solid var(--border);
+  }
+
+  .plt-embed-tabbar {
+    display: flex;
+    gap: 1.25rem;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .plt-embed-tab {
+    padding: 0.6rem 0 0.5rem;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+
+  .plt-embed-tab:hover {
+    color: var(--ink);
+  }
+
+  .plt-embed-tab.is-active {
+    border-bottom-color: var(--accent);
+    color: var(--ink);
+  }
+
+  .plt-embed-panel[hidden] {
+    display: none;
+  }
+
+  .plt-embed-panel :global(pre) {
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .plt-mig-pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-code);
+    overflow: hidden;
+  }
+
+  .plt-mig-pane.is-plotato {
+    border-color: var(--page-accent-border);
+  }
+
+  .plt-mig-bar {
+    padding: 0.45rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+    background: var(--bg-elevated);
+  }
+
+  .plt-mig-pane.is-plotato .plt-mig-bar {
+    color: var(--page-accent);
+  }
+
+  .plt-mig-pane :global(pre.astro-code) {
+    margin: 0;
+    border-radius: 0;
+    flex: 1;
+  }
+
+  .plt-mig-bar .plt-embed-tab {
+    padding: 0;
+    border: 0;
+    margin: 0;
+    font: inherit;
+  }
+
+  .plt-mig-bar .plt-embed-tab.is-active {
+    color: var(--page-accent);
+  }
+</style>

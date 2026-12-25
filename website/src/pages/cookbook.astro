@@ -1,0 +1,446 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro'
+import { withBase } from '../lib/url'
+import PageCode from '../components/PageCode.astro'
+import PageThumb from '../components/PageThumb.astro'
+import thumbs from '../data/recipe-thumbs.json'
+import { networky, rsMain } from '../lib/pageSnippets'
+
+const categories = {
+  centrality: 'Centrality',
+  communities: 'Communities',
+  layouts: 'Layouts',
+  hypergraphs: 'Hypergraphs',
+  data: 'Data',
+}
+
+interface Recipe {
+  id: Exclude<keyof typeof thumbs, 'source'>
+  category: keyof typeof categories
+  title: string
+  text: string
+  alt: string
+  directed?: boolean
+  python: string
+  rust: string
+  api: [string, string][]
+  more?: [string, string]
+}
+
+const recipes: Recipe[] = [
+  {
+    id: 'bridge',
+    category: 'centrality',
+    title: 'Find the bridges',
+    text: 'Rank members of the karate club by the shortest paths that pass through them.',
+    alt: 'Karate club with nodes sized by betweenness',
+    python: `import networky as ny
+
+g = ny.karate_club()
+score = g.betweenness()
+top = score.argsort()[::-1][:3]
+print([(int(i), round(float(score[i]), 3)) for i in top])`,
+    rust: rsMain(
+      'use networky::{Centrality, datasets};',
+      `let g = datasets::karate_club();
+let score = g.betweenness_hops()?;
+let mut order: Vec<usize> = (0..score.len()).collect();
+order.sort_by(|&a, &b| score[b].total_cmp(&score[a]));
+println!("{:?}", &order[..3]);`,
+    ),
+    api: [
+      ['python-network-betweenness', 'betweenness'],
+      ['rust-networky-betweenness_hops', 'betweenness_hops'],
+    ],
+    more: ['/centrality/betweenness/', 'How it works'],
+  },
+  {
+    id: 'brokers',
+    category: 'centrality',
+    title: 'Rank named families',
+    text: 'PageRank on the Florentine marriage network, with names kept beside node numbers.',
+    alt: 'Florentine families with nodes sized by PageRank',
+    python: `import networky as ny
+
+g = ny.florentine_families()
+rank = g.pagerank()
+top = int(rank.argmax())
+print(g.labels[top], rank[top])`,
+    rust: rsMain(
+      'use networky::{Centrality, datasets};',
+      `let g = datasets::florentine_families();
+let rank = g.pagerank()?;
+let top = (0..rank.len())
+    .max_by(|&a, &b| rank[a].total_cmp(&rank[b]))
+    .unwrap();
+println!("{} {}", g.nodes()[top], rank[top]);`,
+    ),
+    api: [
+      ['python-network-pagerank', 'pagerank'],
+      ['rust-networky-pagerank', 'pagerank'],
+    ],
+    more: ['/centrality/pagerank/', 'How it works'],
+  },
+  {
+    id: 'core',
+    category: 'centrality',
+    title: 'Peel to the dense core',
+    text: 'Core numbers show which nodes survive repeated removal of weakly tied ones.',
+    alt: 'Karate club with the densest core highlighted',
+    python: `import networky as ny
+
+g = ny.karate_club()
+core = g.core_number()
+print(int(core.max()), int((core == core.max()).sum()))`,
+    rust: rsMain(
+      'use networky::{Centrality, datasets};',
+      `let g = datasets::karate_club();
+let core = g.core_number();
+let top = core.iter().max().unwrap();
+println!("{} {}", top, core.iter().filter(|&c| c == top).count());`,
+    ),
+    api: [
+      ['python-network-core_number', 'core_number'],
+      ['rust-networky-core_number', 'core_number'],
+    ],
+    more: ['/centrality/coreness/', 'How it works'],
+  },
+  {
+    id: 'partition',
+    category: 'communities',
+    title: 'Recover planted groups',
+    text: 'Generate four blocks, run Leiden and count what comes back.',
+    alt: 'Block model network coloured by detected community',
+    python: `import networky as ny
+
+g, planted = ny.stochastic_block_model([24, 24, 24, 24], 0.3, 0.015, seed=42)
+part = g.leiden(seed=0)
+print(part.count, part.quality)`,
+    rust: rsMain(
+      'use networky::{leiden, stochastic_block_model};',
+      `let (g, _planted) = stochastic_block_model(&[24; 4], 0.3, 0.015, 42)?;
+let part = leiden(&g);
+println!("{} {}", part.community_count, part.quality);`,
+    ),
+    api: [
+      ['python-network-leiden', 'leiden'],
+      ['rust-networky-leiden', 'leiden'],
+    ],
+  },
+  {
+    id: 'seeded',
+    category: 'layouts',
+    title: 'Freeze a force layout',
+    text: 'The same seed, node order and version give the same coordinates.',
+    alt: 'Karate club in a seeded ForceAtlas2 layout',
+    ...networky.layout,
+    api: [
+      ['python-layout-force_atlas2', 'force_atlas2'],
+      ['rust-networky-layout-force_atlas2', 'force_atlas2'],
+    ],
+    more: ['/layouts/', 'Layout atlas'],
+  },
+  {
+    id: 'layered',
+    category: 'layouts',
+    title: 'Layer a directed graph',
+    text: 'Sugiyama layout puts every edge in one direction and reduces crossings.',
+    alt: 'Layered directed acyclic graph',
+    directed: true,
+    python: `import networky as ny
+
+dag = ny.generators.layered_dag([5, 9, 12, 9, 5], 0.24, seed=2)
+result = ny.layout.sugiyama(dag)
+print(dag.is_dag(), result.crossings)`,
+    rust: rsMain(
+      `use networky::DiNetwork;
+use networky_layout::sugiyama_layout_directed;`,
+      `let dag = DiNetwork::from_edges(5, [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4)])?;
+let result = sugiyama_layout_directed(&dag, Default::default());
+println!("{} {}", result.crossings, result.layout.coords.len());`,
+    ),
+    api: [
+      ['python-layout-sugiyama', 'sugiyama'],
+      ['rust-networky-layout-sugiyama_layout_directed', 'sugiyama_layout_directed'],
+    ],
+  },
+  {
+    id: 'ring',
+    category: 'layouts',
+    title: 'Put communities on a ring',
+    text: 'Group members sit together on arcs, so links between groups cross the middle.',
+    alt: 'Block model network arranged on a ring by community',
+    python: `import networky as ny
+
+g, planted = ny.stochastic_block_model([24, 24, 24, 24], 0.3, 0.015, seed=42)
+xy = ny.layout.community_ring(g)
+print(xy.shape)`,
+    rust: rsMain(
+      `use networky::stochastic_block_model;
+use networky_layout::community_ring_layout;`,
+      `let (g, _planted) = stochastic_block_model(&[24; 4], 0.3, 0.015, 42)?;
+let xy = community_ring_layout(&g, Default::default());
+println!("{}", xy.coords.len());`,
+    ),
+    api: [
+      ['python-layout-community_ring', 'community_ring'],
+      ['rust-networky-layout-community_ring_layout', 'community_ring_layout'],
+    ],
+  },
+  {
+    id: 'meetings',
+    category: 'hypergraphs',
+    title: 'Keep the meetings whole',
+    text: 'Davis recorded 18 women at 14 events. Each event stays one hyperedge.',
+    alt: 'Southern women hypergraph with events drawn as shaded hulls',
+    python: `import networky as ny
+
+h = ny.hyper.davis_southern_women()
+print(h.node_count, h.edge_count)
+print(len(h.s_components(3)))`,
+    rust: rsMain(
+      'use networky_hyper::{datasets::davis_southern_women, edge_s_connected_components};',
+      `let h = davis_southern_women();
+println!("{} {}", h.node_count(), h.edge_count());
+println!("{}", edge_s_connected_components(&h, 3).len());`,
+    ),
+    api: [
+      ['python-hyper-davis_southern_women', 'davis_southern_women'],
+      ['python-hypergraph-s_components', 's_components'],
+    ],
+    more: ['/insights/hypergraphs-beyond-cliques/', 'Why it matters'],
+  },
+  {
+    id: 'exchange',
+    category: 'data',
+    title: 'Move a graph between tools',
+    text: 'Write GraphML, GEXF or node-link JSON and read the edges back.',
+    alt: 'Florentine families on a circle',
+    ...networky.io,
+    api: [
+      ['python-io-write_str', 'write_str'],
+      ['rust-networky-io-write_string', 'write_string'],
+    ],
+  },
+]
+
+const headings = recipes.map(({ id, title }) => ({ slug: id, text: title }))
+---
+
+<DocsLayout
+  title="Cookbook"
+  seoTitle="Networky cookbook | Graph analysis in Python and Rust"
+  description="Copy Python and Rust recipes for centrality, communities, layouts, hypergraphs and graph files. Each figure uses coordinates and scores computed by Networky."
+  keywords="networky cookbook, graph analysis, centrality, network layouts, Python, Rust"
+  section="Guide"
+  tone="guide"
+  headings={headings}
+  wide={true}
+>
+  <h2 id="centrality">Ranking nodes by centrality</h2>
+  <p>
+    A node can connect two groups without having many neighbours. Use <code>betweenness()</code>
+    to measure how often a node lies on shortest paths between other nodes. Use <code
+      >pagerank()</code
+    >
+    to rank nodes by the fraction of time a random walker spends at each one.
+  </p>
+  <p>
+    In the karate club, the largest nodes connect members who would otherwise need a longer route to
+    reach each other. In the Florentine marriage network, the size of each node reflects the
+    PageRank of a family. Both examples keep scores in node order, so you can use the same index to
+    look up a score and the corresponding label.
+  </p>
+  <div class="plt-embed-grid plt-wide">
+    {
+      recipes.slice(0, 2).map((r) => (
+        <figure class="plt-embed-card">
+          <div class="plt-embed-stage">
+            <PageThumb data={thumbs[r.id]} label={r.alt} directed={r.directed} />
+          </div>
+          <figcaption class="plt-cb-caption">
+            <strong>
+              <a href={'#' + r.id}>{r.title}</a>
+            </strong>{' '}
+            — {r.alt}.
+          </figcaption>
+        </figure>
+      ))
+    }
+  </div>
+
+  <div class="plt-bm-tabs plt-wide" role="group" aria-label="Filter recipes">
+    <button type="button" class="plt-bm-tab is-active" data-filter="all" aria-pressed="true"
+      >All</button
+    >
+    {
+      Object.entries(categories).map(([key, label]) => (
+        <button type="button" class="plt-bm-tab" data-filter={key} aria-pressed="false">
+          {label}
+        </button>
+      ))
+    }
+  </div>
+
+  {
+    recipes.map((r, i) => (
+      <>
+        <h2 id={r.id} data-category={r.category}>
+          {r.title}
+        </h2>
+        <div class="plt-wide" data-category={r.category}>
+          <p>{r.text}</p>
+          {i >= 2 && (
+            <figure class="plt-cb-plate">
+              <PageThumb data={thumbs[r.id]} label={r.alt} directed={r.directed} />
+              <figcaption class="plt-cb-caption">{r.alt}</figcaption>
+            </figure>
+          )}
+          <PageCode
+            tabs={[
+              { label: 'Python', lang: 'python', code: r.python },
+              { label: 'Rust', lang: 'rust', code: r.rust },
+            ]}
+          />
+          <p>
+            {r.api.map(([slug, name], index) => (
+              <>
+                {index > 0 && ' and '}
+                <a href={withBase('/api/' + slug + '/')}>
+                  {slug.startsWith('rust') ? 'Rust' : 'Python'} <code>{name}</code></a>{index === r.api.length - 1 && "."}
+              </>
+            ))}
+            {r.more && (
+              <>
+                {' '}
+                <a href={withBase(r.more[0])}>{r.more[1]}</a>.
+              </>
+            )}
+          </p>
+        </div>
+      </>
+    ))
+  }
+</DocsLayout>
+
+<script>
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('button[data-filter]')]
+  buttons.forEach((button) => {
+    button.onclick = () => {
+      buttons.forEach((b) => {
+        const active = b === button
+        b.setAttribute('aria-pressed', String(active))
+        b.classList.toggle('is-active', active)
+      })
+      const filter = button.dataset.filter
+      document
+        .querySelectorAll<HTMLElement>('[data-category]')
+        .forEach((a) => (a.hidden = filter !== 'all' && a.dataset.category !== filter))
+    }
+  })
+
+  // A sidebar or preview link can target a recipe hidden by a category filter.
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
+    link.addEventListener('click', () => {
+      if (document.getElementById(link.hash.slice(1))?.hidden) buttons[0].click()
+    })
+  }
+</script>
+
+<style>
+  .plt-embed-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin: 1.5rem 0 2rem;
+  }
+
+  .plt-embed-card {
+    margin: 0;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+
+  .plt-embed-stage {
+    padding: 0.75rem;
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  .plt-bm-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .plt-bm-tab {
+    padding: 0.6rem 0 0.5rem;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+
+  .plt-bm-tab:hover {
+    color: var(--ink);
+  }
+
+  .plt-bm-tab.is-active {
+    border-bottom-color: var(--ink);
+    color: var(--ink);
+  }
+
+  @media (max-width: 960px) {
+    .plt-embed-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .plt-cb-plate {
+    margin: 1.5rem 0 2rem;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .plt-cb-caption {
+    padding: 0.7rem 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 640px) {
+    .plt-embed-grid {
+      gap: 1rem;
+    }
+
+    .plt-embed-card {
+      max-width: 100%;
+      overflow-x: clip;
+      overflow-y: visible;
+    }
+
+    .plt-embed-stage {
+      padding: 0.45rem;
+      overflow: visible;
+    }
+
+    .plt-cb-caption {
+      padding: 0.6rem 0.75rem;
+    }
+  }
+</style>

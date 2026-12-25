@@ -1,0 +1,506 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro'
+import CentralityShell from '../../components/CentralityShell.astro'
+import CentralityCode from '../../components/CentralityCode.astro'
+import Icon from '../../components/Icon.astro'
+import { measures, diagram } from '../../lib/centrality'
+import { withBase } from '../../lib/url'
+
+export function getStaticPaths() {
+  return measures.map((m) => ({ params: { metric: m.id }, props: { m } }))
+}
+
+const { m } = Astro.props
+const idx = measures.findIndex((other) => other.id === m.id)
+const prev = idx > 0 ? measures[idx - 1] : null
+const next = idx < measures.length - 1 ? measures[idx + 1] : null
+
+// Symbol used by each definition, for the score axis.
+const symbol: Record<string, string> = {
+  degree: 'k',
+  betweenness: 'B',
+  closeness: 'C',
+  eigenvector: 'x',
+  pagerank: 'p',
+  harmonic: 'H',
+  katz: 'x',
+  coreness: 'c',
+}
+
+const top = m.values[m.order[0]]
+const counts = [
+  '<var>n</var> counts nodes',
+  m.cost.includes('m') && '<var>m</var> counts edges',
+  m.cost.includes('t') && '<var>t</var> counts iterations',
+]
+  .filter(Boolean)
+  .join(', ')
+
+const headings = [
+  { slug: 'karate-club', text: 'Zachary’s Karate Club' },
+  { slug: 'definition', text: 'Definition and complexity' },
+  { slug: 'run', text: 'Run in Rust and Python' },
+]
+---
+
+<DocsLayout
+  title={m.name + ' centrality'}
+  seoTitle={m.name + ' Centrality in Rust & Python | Networky'}
+  description={m.question + ' ' + m.fact}
+  section="Guide"
+  tone="guide"
+  headings={headings}
+  wide={true}
+>
+  <CentralityShell>
+    <nav class="plt-crumb-bar plt-wide" aria-label="Breadcrumb">
+      <a href={withBase('/centrality')}>Centrality</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{m.name}</span>
+    </nav>
+
+    <nav class="plt-metric-switch plt-wide" aria-label="Centrality measures">
+      <a href={withBase('/centrality')}>All measures</a>
+      {
+        measures.map((other) => (
+          <a
+            href={withBase(`/centrality/${other.id}`)}
+            aria-current={other.id === m.id ? 'page' : undefined}
+          >
+            {other.name}
+          </a>
+        ))
+      }
+    </nav>
+
+    <h2 id="karate-club">Zachary’s Karate Club</h2>
+    <p>{m.fact} Click any member in the graph or ranking list to inspect its exact score and rank.</p>
+
+    <section class="plt-ct-demo plt-wide">
+      <div class="plt-ct-art" id="club" set:html={diagram(m, true)} />
+      <div class="plt-ct-inspect">
+        <h3>Top members ({m.goal})</h3>
+        <div class="plt-ct-axis">
+          <span>Member (<var>v</var>)</span>
+          <span>Score (<var>{symbol[m.id]}</var>)</span>
+        </div>
+        <div class="plt-ct-leaders">
+          {
+            m.order.slice(0, 5).map((j) => (
+              <button type="button" data-member={j}>
+                <span>Member {j}</span>
+                <span class="plt-ct-track">
+                  <b style={'width:' + (100 * m.values[j]) / top + '%'} />
+                </span>
+                <span class="font-mono">{Number(m.values[j].toPrecision(4))}</span>
+              </button>
+            ))
+          }
+        </div>
+        <div class="plt-ct-pick">
+          <select id="member" aria-label="Inspect member">
+            {
+              m.values.map((v, j) => (
+                <option
+                  value={j}
+                  selected={j === m.order[0]}
+                  data-result={'Rank ' + m.ranks[j] + ', score ' + Number(v.toPrecision(5))}
+                >
+                  Member {j}
+                </option>
+              ))
+            }
+          </select>
+          <output for="member" id="score" class="font-mono"></output>
+        </div>
+      </div>
+    </section>
+
+    <h2 id="definition">Definition and complexity</h2>
+    <div class="plt-proj-cards plt-wide">
+      <div class="plt-proj-card">
+        <h3>What it computes</h3>
+        <div class="plt-ct-math" set:html={m.formula} />
+        <p>{m.terms}</p>
+      </div>
+      <div class="plt-proj-card">
+        <h3>How it is computed</h3>
+        <p class="plt-ct-math">
+          <var>{m.cost}</var>
+        </p>
+        <p>
+          {m.method} Here <Fragment set:html={counts} />.
+        </p>
+      </div>
+    </div>
+
+    <h2 id="run">Run in Rust and Python</h2>
+    <div class="plt-ct-run-head plt-wide">
+      <p>
+        Both frontends execute the same Rust implementation and return scores indexed by node ID.
+      </p>
+      <div class="plt-ct-api-links">
+        <a class="plt-btn" href={withBase(`/api/rust-networky-${m.rust}`)}>
+          <span>Rust API</span>
+          <Icon name="arrow" />
+        </a>
+        <a class="plt-btn" href={withBase(`/api/python-network-${m.python}`)}>
+          <span>Python API</span>
+          <Icon name="arrow" />
+        </a>
+      </div>
+    </div>
+
+    <CentralityCode rust={m.rustCode} python={m.pythonCode} />
+
+    <nav class="plt-pager plt-wide" aria-label="Measure navigation">
+      {
+        prev ? (
+          <a rel="prev" class="plt-pager-link" href={withBase(`/centrality/${prev.id}`)}>
+            <span class="plt-pager-dir">Previous</span>
+            <span class="plt-pager-label">{prev.name}</span>
+          </a>
+        ) : (
+          <a rel="prev" class="plt-pager-link" href={withBase('/centrality')}>
+            <span class="plt-pager-dir">Overview</span>
+            <span class="plt-pager-label">All centrality measures</span>
+          </a>
+        )
+      }
+      {
+        next ? (
+          <a rel="next" class="plt-pager-link" href={withBase(`/centrality/${next.id}`)}>
+            <span class="plt-pager-dir">Next</span>
+            <span class="plt-pager-label">{next.name}</span>
+          </a>
+        ) : (
+          <a rel="next" class="plt-pager-link" href={withBase('/insights/centrality-disagreement')}>
+            <span class="plt-pager-dir">Next</span>
+            <span class="plt-pager-label">Centrality disagreement</span>
+          </a>
+        )
+      }
+    </nav>
+  </CentralityShell>
+</DocsLayout>
+
+<script>
+  const select = document.querySelector<HTMLSelectElement>('#member')
+  const scoreEl = document.querySelector<HTMLElement>('#score')
+  const nodes = [...document.querySelectorAll<SVGCircleElement>('#club [data-node]')]
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-member]')]
+  if (select && scoreEl) {
+    const choose = (id: string) => {
+      select.value = id
+      const opt = select.selectedOptions[0]
+      if (opt) scoreEl.textContent = opt.dataset.result ?? ''
+      nodes.forEach((n) => n.classList.toggle('selected', n.dataset.node === id))
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.member === id)))
+    }
+    select.onchange = () => choose(select.value)
+    nodes.forEach((n) => (n.onclick = () => choose(n.dataset.node!)))
+    buttons.forEach((b) => (b.onclick = () => choose(b.dataset.member!)))
+    choose(select.value)
+  }
+</script>
+
+<style>
+  .plt-crumb-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 1rem;
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  .plt-crumb-bar a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: var(--accent-border);
+    text-underline-offset: 0.22em;
+  }
+
+  .plt-metric-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+    margin: 0 0 1.75rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+  }
+
+  .plt-metric-switch a {
+    padding: 0.3rem 0.78rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--bg-elevated);
+    color: var(--ink-muted);
+    text-decoration: none !important;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+
+  .plt-metric-switch a:hover {
+    color: var(--ink);
+    border-color: var(--ink-muted);
+  }
+
+  .plt-metric-switch a[aria-current='page'] {
+    color: var(--ink);
+    border-color: var(--page-accent-border);
+    background: var(--page-accent-soft);
+  }
+
+  .plt-ct-demo {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: center;
+    padding: 1rem;
+    margin: 1.25rem 0 2rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+  }
+
+  #club {
+    align-self: stretch;
+    display: grid;
+    align-items: center;
+  }
+
+  #club :global(.vertex) {
+    cursor: pointer;
+  }
+
+  #club :global(.vertex.selected) {
+    stroke: var(--ink);
+    stroke-width: 3px !important;
+    opacity: 1;
+  }
+
+  .plt-ct-inspect {
+    padding: 0.25rem 0.4rem 0.25rem 0;
+  }
+
+  .plt-ct-inspect h3 {
+    margin: 0 0 0.85rem;
+    font-family: var(--font-serif);
+    font-size: 1.3rem;
+    font-weight: 400;
+    color: var(--ink);
+  }
+
+  .plt-ct-inspect var,
+  .plt-ct-math var {
+    font-family: var(--font-serif);
+    font-style: italic;
+  }
+
+  .plt-ct-axis,
+  .plt-ct-pick {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .plt-ct-axis {
+    padding: 0 0.45rem 0.45rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+  }
+
+  .plt-ct-leaders {
+    margin: 0.4rem 0 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .plt-ct-leaders button {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr) 64px;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.38rem 0.45rem;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    text-align: left;
+    font-size: 0.88rem;
+    color: var(--ink-secondary);
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .plt-ct-leaders button:hover,
+  .plt-ct-leaders button[aria-pressed='true'] {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  .plt-ct-leaders span:last-child {
+    text-align: right;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+  }
+
+  .plt-ct-track b {
+    display: block;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--sec-advanced);
+  }
+
+  .plt-ct-leaders button[aria-pressed='true'] .plt-ct-track b {
+    background: var(--accent);
+  }
+
+  .plt-ct-pick select {
+    padding: 0.4rem 0.65rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+
+  .plt-ct-pick output {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+  }
+
+  /* Plotato projections.astro card pair */
+  .plt-proj-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 1.25rem 0 2rem;
+  }
+
+  .plt-proj-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    padding: 1.15rem 1.25rem;
+  }
+
+  .plt-proj-card h3 {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-serif);
+    font-size: 1.22rem;
+    font-weight: 400;
+    color: var(--ink);
+  }
+
+  .plt-proj-card p {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.58;
+    color: var(--ink-muted);
+  }
+
+  .plt-ct-math {
+    font-family: var(--font-serif);
+    font-size: 1.38rem;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--sec-advanced);
+    margin: 0.65rem 0 0.85rem !important;
+    overflow-wrap: anywhere;
+  }
+
+  .plt-ct-run-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .plt-ct-run-head p {
+    margin: 0;
+    max-width: 38rem;
+    color: var(--ink-muted);
+  }
+
+  .plt-ct-api-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .plt-ct-api-links .plt-btn :global(.icon) {
+    width: 15px;
+    height: 15px;
+  }
+
+  /* Match DocsLayout's .plt-pager for dynamic subpages */
+  .plt-pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 3rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .plt-pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    justify-self: start;
+    color: var(--ink);
+    text-decoration: none !important;
+  }
+
+  .plt-pager-link[rel='next'] {
+    grid-column: 2;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .plt-pager-dir {
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+  }
+
+  .plt-pager-label {
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    line-height: 1.3;
+  }
+
+  .plt-pager-link:hover .plt-pager-label {
+    color: var(--page-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (max-width: 800px) {
+    .plt-ct-demo,
+    .plt-proj-cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .plt-ct-demo {
+      gap: 1rem;
+      padding: 0.85rem;
+    }
+
+    .plt-ct-inspect {
+      padding: 0.25rem;
+    }
+
+    .plt-ct-math {
+      font-size: 1.18rem;
+    }
+  }
+</style>

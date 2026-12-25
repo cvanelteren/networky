@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "networky API catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "package", "counts", "domains", "symbols"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["python", "python_modules", "crates"],
+      "properties": {
+        "python": { "$ref": "#/$defs/text" },
+        "python_modules": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "crates": {
+          "type": "array",
+          "minItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "package", "lib", "directory", "description"],
+            "properties": {
+              "name": { "$ref": "#/$defs/text" },
+              "package": { "$ref": "#/$defs/text" },
+              "lib": { "$ref": "#/$defs/text" },
+              "directory": { "$ref": "#/$defs/text" },
+              "description": { "$ref": "#/$defs/text" }
+            }
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "by_language", "by_crate", "by_domain", "by_kind", "fields_and_variants"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 1 },
+        "by_language": { "$ref": "#/$defs/tally" },
+        "by_crate": { "$ref": "#/$defs/tally" },
+        "by_domain": { "$ref": "#/$defs/tally" },
+        "by_kind": { "$ref": "#/$defs/tally" },
+        "fields_and_variants": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "domains": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "blurb", "count", "rust", "python", "groups"],
+        "properties": {
+          "id": { "$ref": "#/$defs/domain" },
+          "title": { "$ref": "#/$defs/text" },
+          "blurb": { "$ref": "#/$defs/text" },
+          "count": { "type": "integer", "minimum": 1 },
+          "rust": { "type": "integer", "minimum": 0 },
+          "python": { "type": "integer", "minimum": 0 },
+          "groups": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["title", "slugs"],
+              "properties": {
+                "title": { "$ref": "#/$defs/text" },
+                "slugs": { "$ref": "#/$defs/slugs", "minItems": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "symbols": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/symbol" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "slug": { "type": "string", "pattern": "^(rust|python)-[a-z0-9_-]+$" },
+    "slugs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/slug" } },
+    "strings": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "domain": { "enum": ["core", "centrality", "community", "layout", "hyper", "io"] },
+    "tally": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+    "place": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "line"],
+      "properties": {
+        "file": { "type": "string", "pattern": "^(crates|python)/" },
+        "line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "symbol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slug", "symbol", "name", "owner", "lang", "kind", "crate", "module", "path", "paths", "domain", "group",
+        "signature", "receiver", "params", "returns", "fields", "fields_title", "implements", "assoc_types", "feature",
+        "trait_method", "impl_of", "source", "binding", "counterparts", "desc", "body_html", "type_links", "insight",
+        "complexity", "members", "see_also", "guides", "example"
+      ],
+      "properties": {
+        "slug": { "$ref": "#/$defs/slug" },
+        "symbol": { "$ref": "#/$defs/text" },
+        "name": { "$ref": "#/$defs/text" },
+        "owner": { "type": "string" },
+        "lang": { "enum": ["rust", "python"] },
+        "kind": {
+          "enum": [
+            "function", "method", "constructor", "associated function", "struct", "enum", "trait", "constant",
+            "class", "property", "static method"
+          ]
+        },
+        "crate": { "$ref": "#/$defs/text" },
+        "module": { "$ref": "#/$defs/text" },
+        "path": { "$ref": "#/$defs/text" },
+        "paths": { "$ref": "#/$defs/strings", "minItems": 1 },
+        "domain": { "$ref": "#/$defs/domain" },
+        "group": { "$ref": "#/$defs/text" },
+        "signature": { "$ref": "#/$defs/text" },
+        "receiver": { "type": "string" },
+        "params": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "type", "default", "desc_html"],
+            "properties": {
+              "name": { "$ref": "#/$defs/text" },
+              "type": { "$ref": "#/$defs/text" },
+              "default": { "type": "string" },
+              "desc_html": { "$ref": "#/$defs/text" }
+            }
+          }
+        },
+        "returns": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "desc_html", "error", "error_slug"],
+          "properties": {
+            "type": { "type": "string" },
+            "desc_html": { "type": "string" },
+            "error": { "type": "string" },
+            "error_slug": { "type": "string" }
+          }
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "type", "default", "desc_html", "inner"],
+            "properties": {
+              "name": { "$ref": "#/$defs/text" },
+              "type": { "type": "string" },
+              "default": { "type": "string" },
+              "desc_html": { "$ref": "#/$defs/text" },
+              "inner": { "type": "array", "items": { "type": "object", "required": ["name", "type", "desc_html"] } }
+            }
+          }
+        },
+        "fields_title": { "enum": ["", "Fields", "Variants"] },
+        "implements": { "$ref": "#/$defs/strings" },
+        "assoc_types": { "$ref": "#/$defs/strings" },
+        "feature": { "type": "string" },
+        "trait_method": { "type": "boolean" },
+        "impl_of": { "type": "string" },
+        "source": { "$ref": "#/$defs/place", "required": ["file", "line", "end_line"] },
+        "binding": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/place" }] },
+        "counterparts": { "$ref": "#/$defs/slugs" },
+        "desc": { "$ref": "#/$defs/text" },
+        "body_html": { "$ref": "#/$defs/text" },
+        "type_links": { "type": "object", "additionalProperties": { "$ref": "#/$defs/slug" } },
+        "insight": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["formula", "note"],
+          "properties": { "formula": { "$ref": "#/$defs/text" }, "note": { "$ref": "#/$defs/text" } }
+        },
+        "complexity": { "$ref": "#/$defs/strings" },
+        "members": { "$ref": "#/$defs/slugs" },
+        "see_also": { "$ref": "#/$defs/slugs", "minItems": 1 },
+        "guides": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["href", "label"],
+            "properties": {
+              "href": { "type": "string", "pattern": "^/[a-z0-9/-]*/$" },
+              "label": { "$ref": "#/$defs/text" }
+            }
+          }
+        },
+        "example": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "lang", "output", "verified"],
+          "properties": {
+            "code": { "$ref": "#/$defs/text" },
+            "lang": { "enum": ["rust", "python"] },
+            "output": { "$ref": "#/$defs/text" },
+            "verified": { "const": true }
+          }
+        }
+      }
+    }
+  }
+}

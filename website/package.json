@@ -1,0 +1,31 @@
+{
+  "name": "networky-website",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "check": "ASTRO_TELEMETRY_DISABLED=1 astro check",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
+    "qa": "ASTRO_TELEMETRY_DISABLED=1 node scripts/qa.mjs",
+    "test:metrics": "esbuild scripts/metrics.test.ts --bundle --platform=node --outfile=.cache/metrics.test.cjs && node .cache/metrics.test.cjs && NETWORKY_SHOWCASE=off node .cache/metrics.test.cjs",
+    "check:site": "node scripts/check-site.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/source-sans-3": "^5",
+    "astro": "^5.16.0",
+    "shiki": "^3.23.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.27.7",
+    "playwright-core": "^1.56.0",
+    "prettier": "^3",
+    "prettier-plugin-astro": "^0.14.1",
+    "typescript": "^5.9.0"
+  }
+}

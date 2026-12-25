@@ -1,0 +1,324 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import { highlight } from "../lib/highlight";
+import { withBase } from "../lib/url";
+
+const headings = [
+  { slug: "good-first-issues", text: "Good first issues" },
+  { slug: "ai-assisted-contributions", text: "AI-assisted contributions" },
+  { slug: "no-spam", text: "Bulk generation and spam" },
+  { slug: "verification", text: "Verification and Lean 4 proofs" },
+  { slug: "attribution", text: "Attribution and licensing" },
+  { slug: "spirit", text: "Spirit of this policy" },
+];
+
+const repoBase = "https://github.com/cvanelteren/networky/blob/main/";
+
+const rustChecks = `cargo test --workspace --release
+cargo clippy --workspace --all-targets -- -D warnings`;
+
+const pythonChecks = `python -m pip install ".[test]"
+python -m pytest python/tests`;
+
+const leanCheck = `lean website/scripts/Projection.lean`;
+
+const people = [
+  [35, 74],
+  [126, 27],
+  [126, 121],
+  [217, 74],
+];
+const pairs = [
+  [0, 1],
+  [0, 2],
+  [1, 2],
+  [1, 3],
+  [2, 3],
+];
+
+const licenseFiles = [
+  { file: "LICENSE", purpose: "Apache License 2.0" },
+  { file: "NOTICE", purpose: "Project attribution notice required on redistribution" },
+  { file: "LICENSE-THIRD-PARTY", purpose: "Third-party algorithm terms and credits" },
+  { file: "CITATION.cff", purpose: "Citation metadata for academic and research use" },
+];
+---
+
+<DocsLayout
+  title="AI policy"
+  seoTitle="AI Policy, Verification & Licensing | Networky"
+  description="Guidelines for using AI tools, running Rust, Python, and Lean 4 checks, and preserving Apache-2.0 attribution when contributing to Networky."
+  keywords="networky ai policy, open source ai contribution guidelines, lean 4 verification, apache 2.0 attribution"
+  section="Reference"
+  tone="ref"
+  headings={headings}
+>
+  <p>
+    Networky welcomes contributions from developers and researchers at all skill levels, including
+    those who use AI tools as part of their workflow. To keep contributions trustworthy and to help
+    new contributors genuinely learn the codebase, we ask that you follow these guidelines.
+  </p>
+
+  <h2 id="good-first-issues">Good first issues</h2>
+  <p>
+    <strong>Good first issues must be written by humans.</strong> Issues labelled{" "}
+    <em>good first issue</em> are intentionally kept for people getting familiar with the crates
+    and algorithms. Scope, trace, and solve them yourself rather than handing them wholesale to an
+    assistant. Reducing a failing graph until removing one more edge makes the bug disappear is one
+    of the fastest ways to build a mental model of the codebase and produces the best regression
+    tests.
+  </p>
+
+  <h2 id="ai-assisted-contributions">AI-assisted contributions</h2>
+  <p>
+    <strong>AI-assisted contributions are welcome for other issues</strong>, provided that:
+  </p>
+  <ul>
+    <li>
+      You understand and can explain every change in your diff, including generated code and
+      numerical edge cases. Maintainers may ask questions during review; if you cannot answer them
+      the PR will be closed.
+    </li>
+    <li>
+      You disclose AI assistance in the PR description (a one-line note is fine).
+    </li>
+    <li>
+      The code meets the same quality bar as any other contribution — deterministic, tested, and
+      consistent with the repository style.
+    </li>
+  </ul>
+
+  <div class="plt-callout">
+    <p class="plt-callout-title">Example disclosure</p>
+    <p>
+      "I used an assistant to draft the test cases. I checked the expected ranks by hand on a
+      six-node graph and verified numerical agreement against NetworkX in pytest."
+    </p>
+  </div>
+
+  <h2 id="no-spam">Bulk generation and spam</h2>
+  <p>
+    <strong>AI must not be used to bulk-generate issues, comments, or spam.</strong> Search{" "}
+    <a href="https://github.com/cvanelteren/networky/issues" target="_blank" rel="noopener noreferrer">existing issues</a>{" "}
+    before opening a new one. Automated issue creation or low-effort AI-generated pull requests
+    will be closed and may result in being blocked from the repository.
+  </p>
+
+  <h2 id="verification">Verification and Lean 4 proofs</h2>
+  <p>
+    Run the Rust workspace test suite and Clippy before opening a pull request. For changes to{" "}
+    <code>networky-py</code> or <code>python/networky</code>, install the local package in a fresh
+    virtual environment and run pytest.
+  </p>
+
+  <Fragment set:html={highlight(rustChecks, "bash")} />
+  <Fragment set:html={highlight(pythonChecks, "bash")} />
+
+  <details>
+    <summary>Verification checklists by area</summary>
+    <ul>
+      <li>
+        <strong>Centrality and graph algorithms:</strong> compare scores by node ID, matching
+        direction, edge weights, normalization, and disconnected-pair handling. See{" "}
+        <a href={`${repoBase}python/tests/test_network.py`} target="_blank" rel="noopener noreferrer">
+          <code>python/tests/test_network.py</code>
+        </a>{" "}
+        for NetworkX parity tests.
+      </li>
+      <li>
+        <strong>Layouts and reproducibility:</strong> repeat every seeded solver with identical
+        inputs and verify shape, finiteness, and exact equality across runs. See{" "}
+        <a href={`${repoBase}crates/networky-layout/tests/layout_tests.rs`} target="_blank" rel="noopener noreferrer">
+          <code>crates/networky-layout/tests/layout_tests.rs</code>
+        </a>{" "}
+        and{" "}
+        <a href={`${repoBase}python/tests/test_layout.py`} target="_blank" rel="noopener noreferrer">
+          <code>python/tests/test_layout.py</code>
+        </a>.
+      </li>
+      <li>
+        <strong>Performance claims:</strong> report workload, input size, seed, and timing
+        boundary, verify output equality before timing, and include the exact command. See{" "}
+        <a href={withBase("/benchmarks")}>Benchmarks</a> for our reporting convention.
+      </li>
+    </ul>
+  </details>
+
+  <p>
+    Where a documentation claim rests on a mathematical counterexample or invariant, Networky
+    checks it in <strong>Lean 4</strong>. For example,{" "}
+    <a href={`${repoBase}website/scripts/Projection.lean`} target="_blank" rel="noopener noreferrer">
+      <code>website/scripts/Projection.lean</code>
+    </a>{" "}
+    machine-checks that two distinct 3-person meetings (<code>ABC</code> and <code>BCD</code>)
+    produce the exact same five unweighted pairwise links as five separate two-person
+    conversations — ruling out unique reconstruction from a simple graph projection.
+  </p>
+
+  <figure class="plt-diagram-plate ny-proof-plate">
+    <div class="ny-proof-grid">
+      {
+        ["Two 3-person meetings", "Five pairwise links"].map((label, i) => (
+          <div class="ny-proof-cell">
+            <svg
+              viewBox="0 0 252 148"
+              role="img"
+              aria-label={
+                i ? "Pairwise links AB, AC, BC, BD, and CD" : "Meetings ABC and BCD sharing B and C"
+              }
+            >
+              {i === 0
+                ? ["35,74 126,27 126,121", "126,27 217,74 126,121"].map((pts, k) => (
+                    <polygon
+                      points={pts}
+                      fill={k ? "#ebb04d" : "#28b7b4"}
+                      stroke={k ? "#ebb04d" : "#28b7b4"}
+                      stroke-width="2.2"
+                      fill-opacity="0.22"
+                    />
+                  ))
+                : pairs.map(([a, b]) => (
+                    <line
+                      x1={people[a][0]}
+                      y1={people[a][1]}
+                      x2={people[b][0]}
+                      y2={people[b][1]}
+                      stroke="var(--ink-muted)"
+                      stroke-width="2"
+                    />
+                  ))}
+              {people.map(([x, y], j) => (
+                <g>
+                  <circle cx={x} cy={y} r="12" fill="var(--bg-plate)" stroke="#28b7b4" stroke-width="1.8" />
+                  <text x={x} y={y + 4} text-anchor="middle" fill="#faf4ec">
+                    {"ABCD"[j]}
+                  </text>
+                </g>
+              ))}
+            </svg>
+            <div class="ny-proof-label">{label}</div>
+          </div>
+        ))
+      }
+    </div>
+    <figcaption>
+      Participants B and C attend both meetings, while a simple graph records the edge B-C once.
+      Lean 4 proves the mathematical statement; Rust and Python tests still verify the code.{" "}
+      <a href={withBase("/insights/hypergraphs-beyond-cliques")}>Read the full hypergraph note</a>.
+    </figcaption>
+  </figure>
+
+  <Fragment set:html={highlight(leanCheck, "bash")} />
+
+  <h2 id="attribution">Attribution and licensing</h2>
+  <p>
+    Networky is licensed under <strong>Apache-2.0</strong>. Always identify the source of adapted
+    algorithms, code, or data — including material suggested by an AI assistant — confirm that its
+    terms permit reuse, and preserve required notices. Third-party algorithm credits (such as
+    maximum-weight matching) are tracked in <code>LICENSE-THIRD-PARTY</code>.
+  </p>
+
+  <div class="plt-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          licenseFiles.map(({ file, purpose }) => (
+            <tr>
+              <td>
+                <a href={`${repoBase}${file}`} target="_blank" rel="noopener noreferrer">
+                  <code>{file}</code>
+                </a>
+              </td>
+              <td>{purpose}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="spirit">Spirit of this policy</h2>
+  <div class="plt-callout">
+    <p>
+      The spirit of this policy is simple: AI is a tool, not a substitute for understanding. We
+      want contributions that improve Networky <em>and</em> grow the contributor.
+    </p>
+  </div>
+
+  <p>
+    Questions about contributions, verification, or licensing can be raised on the{" "}
+    <a href="https://github.com/cvanelteren/networky/issues" target="_blank" rel="noopener noreferrer">
+      Networky issue tracker
+    </a>.
+  </p>
+</DocsLayout>
+
+<style>
+  summary {
+    cursor: pointer;
+    color: var(--ink);
+  }
+
+  details[open] summary {
+    margin-bottom: 0.75rem;
+  }
+
+  .ny-proof-plate {
+    margin: 1.5rem 0 1.75rem;
+  }
+
+  .ny-proof-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-elevated);
+  }
+
+  .ny-proof-cell svg {
+    display: block;
+    width: 100%;
+    max-height: 185px;
+    margin: 0 auto;
+  }
+
+  .ny-proof-cell text {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .ny-proof-label {
+    margin-top: 0.45rem;
+    text-align: center;
+    font-family: var(--font-serif);
+    font-size: 1.02rem;
+    color: var(--ink);
+  }
+
+  .ny-proof-plate figcaption {
+    margin-top: 0.6rem;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 580px) {
+    .ny-proof-grid {
+      grid-template-columns: 1fr;
+      gap: 0.85rem;
+    }
+
+    .ny-proof-cell svg {
+      max-height: 150px;
+    }
+  }
+</style>

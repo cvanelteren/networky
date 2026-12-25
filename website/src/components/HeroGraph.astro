@@ -1,0 +1,41 @@
+---
+// 400-node explorer on Plotato's hero stage. landing.js draws it and fills both switchers.
+---
+
+<div class="plt-stage-root" id="explorer">
+  {
+    ["degree", "betweenness", "closeness", "eigenvector", "pagerank"].map((id) => (
+      <span id={"example-" + id} style="position: absolute" />
+    ))
+  }
+
+  <div class="plt-stage-field">
+    <noscript><img src="/plotato-network.svg" alt="Communities in a 400-node network" /></noscript>
+    <canvas
+      id="graph"
+      tabindex="0"
+      aria-label="Explore 400 nodes. Select a node or use the arrow keys to inspect its rank. Escape clears the selection."
+    ></canvas>
+    <div aria-live="polite" aria-atomic="true" id="annotations">
+      <div class="note"></div><div class="note second"></div>
+    </div>
+    <div class="hint" hidden></div>
+  </div>
+
+  <div class="plt-stage-mask" aria-hidden="true"></div>
+
+  <div class="plt-stage-hud">
+    <div class="plt-stage-controls">
+      <div class="plt-stage-pills" role="group" aria-label="Graph layout">
+        <span class="plt-stage-pills-label" aria-hidden="true">Layout</span>
+        <span id="layouts" style="display: contents"></span>
+      </div>
+    </div>
+    <div class="plt-stage-controls">
+      <div class="plt-stage-pills" role="group" aria-label="Size nodes by centrality">
+        <span class="plt-stage-pills-label" aria-hidden="true">Size nodes by</span>
+        <span id="metrics" style="display: contents"></span>
+      </div>
+    </div>
+  </div>
+</div>

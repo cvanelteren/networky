@@ -1,0 +1,168 @@
+---
+import ApiCode from "./ApiCode.astro";
+
+const tabs = [
+  {
+    id: "python",
+    label: "Python",
+    code: `import networky as ny
+
+g = ny.karate_club()
+scores = g.betweenness()
+pos = ny.layout.stress_sgd(g)
+
+print(f"{scores[0]:.3f}")
+print(f"{len(pos)} points")`,
+  },
+  {
+    id: "rust",
+    label: "Rust",
+    code: `use networky::{Centrality, datasets};
+use networky_layout::{StressSgdOptions, mds::stress_sgd};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let g = datasets::karate_club();
+    let scores = g.betweenness_hops()?;
+    let layout = stress_sgd(&g, StressSgdOptions::default());
+
+    println!("{:.3}", scores[0]);
+    println!("{} points", layout.coords.len());
+    Ok(())
+}`,
+  },
+];
+---
+
+<div class="plt-rosetta" data-rosetta>
+  <div class="plt-rosetta-tabs" role="tablist" aria-label="Example language">
+    {
+      tabs.map((tab, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`tab-${tab.id}`}
+          aria-controls={`example-${tab.id}`}
+          aria-selected={i === 0}
+          tabindex={i === 0 ? 0 : -1}
+          class="plt-rosetta-tab"
+          data-rosetta-tab={tab.id}
+        >
+          {tab.label}
+        </button>
+      ))
+    }
+  </div>
+  {
+    tabs.map((tab, i) => (
+      <div
+        class="plt-rosetta-panel"
+        id={`example-${tab.id}`}
+        role="tabpanel"
+        aria-labelledby={`tab-${tab.id}`}
+        data-rosetta-panel={tab.id}
+        hidden={i !== 0}
+      >
+        <ApiCode source={tab.code} lang={tab.id} />
+      </div>
+    ))
+  }
+</div>
+
+<script is:inline>
+  (() => {
+    const tabs = Array.from(document.querySelectorAll("[data-rosetta-tab]"));
+    const panels = document.querySelectorAll("[data-rosetta-panel]");
+
+    function selectTab(tab) {
+      for (const other of tabs) {
+        const selected = other === tab;
+        other.setAttribute("aria-selected", String(selected));
+        other.tabIndex = selected ? 0 : -1;
+      }
+      for (const panel of panels) {
+        panel.hidden = panel.dataset.rosettaPanel !== tab.dataset.rosettaTab;
+      }
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => selectTab(tab));
+      tab.addEventListener("keydown", (event) => {
+        const next = {
+          ArrowLeft: (index + tabs.length - 1) % tabs.length,
+          ArrowRight: (index + 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1,
+        }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        selectTab(tabs[next]);
+        tabs[next].focus();
+      });
+    });
+
+    // The language filter above picks the matching example.
+    document.addEventListener("api:language", (event) => {
+      const tab = tabs.find((item) => item.dataset.rosettaTab === event.detail);
+      if (tab) selectTab(tab);
+    });
+  })();
+</script>
+
+<style>
+  .plt-rosetta {
+    position: relative;
+  }
+
+  .plt-rosetta-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    padding-right: 4rem;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .plt-rosetta-tab {
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    padding: 0.4rem 0.1rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+
+  .plt-rosetta-tab:hover {
+    color: var(--ink);
+  }
+
+  .plt-rosetta-tab[aria-selected="true"] {
+    color: var(--page-accent);
+    border-color: currentColor;
+  }
+
+  .plt-rosetta-panel :global(pre.astro-code) {
+    position: static;
+    margin: 0;
+    padding-top: 1.05rem;
+    border-radius: 0;
+  }
+
+  .plt-rosetta-panel :global(.plt-code-copy) {
+    top: 0;
+    right: 0;
+    padding: 0.4rem 0.1rem;
+    opacity: 1;
+    background: transparent;
+    border: 0;
+    font-size: var(--text-sm);
+  }
+
+  @media (max-width: 640px) {
+    .plt-rosetta-tabs {
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+  }
+</style>

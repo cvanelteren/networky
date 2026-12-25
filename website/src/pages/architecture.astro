@@ -1,0 +1,773 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import { highlight } from "../lib/highlight";
+import { withBase } from "../lib/url";
+
+const headings = [
+  { slug: "architecture-map", text: "Overview" },
+  { slug: "workspace-crates", text: "Crates" },
+  { slug: "graph-storage", text: "Graph storage" },
+  { slug: "execution-pipeline", text: "Execution pipeline" },
+  { slug: "repeatable-layouts", text: "Repeatable layouts" },
+];
+
+const crates = [
+  {
+    layer: "L0",
+    name: "networky-rs",
+    path: "crates/networky-rs",
+    published: true,
+    deps: "none (optional rayon)",
+    slug: "/api/rust-networky-network/",
+    symbol: "Network",
+    role: "Immutable compressed-sparse-row topology (Network and DiNetwork), typed attributes, path and spectral centralities, Leiden communities, max-flow, matchings, curvature, datasets, and generators. Library import name is networky; forbids unsafe code.",
+  },
+  {
+    layer: "L1",
+    name: "networky-layout",
+    path: "crates/networky-layout",
+    published: true,
+    deps: "networky-rs (optional rayon)",
+    slug: "/api/rust-networky-layout-stress_sgd/",
+    symbol: "stress_sgd",
+    role: "Deterministic 2D and 3D layout solvers (Stress SGD, Pivot MDS, ForceAtlas2, Fruchterman-Reingold with Barnes-Hut trees, spectral, Sugiyama DAGs, community, circular, radial, hyperbolic) plus overlap removal and geometric quality metrics.",
+  },
+  {
+    layer: "L1",
+    name: "networky-hyper",
+    path: "crates/networky-hyper",
+    published: true,
+    deps: "networky-rs (optional rayon)",
+    slug: "/api/rust-networky-hyper-hypergraph/",
+    symbol: "Hypergraph",
+    role: "Dual CSR incidence arrays (hyperedge-to-node and node-to-hyperedge), s-overlap walks, s-connected components, nonlinear and spectral hypergraph centralities, hypergraph Forman curvature, community detection, and clique projections.",
+  },
+  {
+    layer: "L1",
+    name: "networky-io",
+    path: "crates/networky-io",
+    published: true,
+    deps: "networky-rs",
+    slug: "/api/rust-networky-io-graphdata/",
+    symbol: "GraphData",
+    role: "Zero-extra-dependency readers and writers across 11 scientific graph formats (Edge list, CSV, TSV, AdjList, GraphML, GEXF, GML, Pajek, DOT, JSON node-link, Matrix Market) with node label tables and typed attributes.",
+  },
+  {
+    layer: "L2",
+    name: "networky-py",
+    path: "crates/networky-py",
+    published: false,
+    deps: "L0-L1, pyo3 0.30, numpy 0.30",
+    slug: "/api/python-network-betweenness/",
+    symbol: "networky._networky",
+    role: "Workspace-only cdylib extension built with Maturin and abi3-py310. Releases the Python GIL during Rust solvers and transfers owned result vectors into NumPy arrays without copying scores.",
+  },
+];
+
+const stages = [
+  {
+    title: "Immutable CSR topology",
+    desc: "Build the graph once into contiguous compressed sparse rows (Network, DiNetwork, or dual-CSR Hypergraph). Graph clones share topology through Arc and own their typed attributes independently, so analysis never mutates edges.",
+  },
+  {
+    title: "Deterministic solvers",
+    desc: "Centrality, Leiden community detection, s-walk hypergraph routines, and 2D/3D layout solvers read borrowed CSR slices directly. Optional Rayon parallelism preserves deterministic outputs and returns dense vectors in node order.",
+  },
+  {
+    title: "Zero-copy handoff",
+    desc: "In Rust, callers receive owned Vec buffers directly. In Python, networky-py releases the interpreter lock while Rust computes and hands the resulting score or coordinate buffer straight to NumPy without copying.",
+  },
+];
+
+const csrRust = `use networky::Network;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let g = Network::from_edges(4, [
+        (0, 1), (0, 2), (1, 2), (2, 3),
+    ])?;
+    assert_eq!(g.csr_offsets(), &[0, 2, 4, 7, 8]);
+    assert_eq!(&g.csr_neighbor_nodes()[4..7], &[0, 1, 3]);
+    Ok(())
+}`;
+
+const csrPython = `import networky as ny
+
+g = ny.Network(4, [(0, 1), (0, 2), (1, 2), (2, 3)])
+print(g.neighbors(2))  # [0 1 3]`;
+
+const pos = [
+  [28, 90],
+  [96, 24],
+  [164, 90],
+  [252, 90],
+];
+const edges = [
+  [0, 1],
+  [0, 2],
+  [1, 2],
+  [2, 3],
+];
+const offsets = [0, 2, 4, 7, 8];
+const nodes = [1, 2, 0, 2, 0, 1, 3, 2];
+---
+
+<DocsLayout
+  title="Architecture"
+  seoTitle="Networky Architecture | 4-Crate Pure-Rust Graph Engine & PyO3 Bindings"
+  description="Inside Networky's Cargo workspace across 3 acyclic layers: immutable CSR topology in networky-rs, modular layout, hypergraph, and I/O crates, and zero-copy PyO3 bindings."
+  keywords="rust graph architecture, networky crates, compressed sparse row graph, pyo3 numpy zero copy, deterministic graph layout, hypergraph csr"
+  section="Reference"
+  tone="ref"
+  headings={headings}
+  wide={true}
+>
+  <h2 id="architecture-map">Overview</h2>
+  <p>
+    Networky splits graph topology, layout geometry, higher-order hypergraphs, and file I/O into
+    four published pure-Rust crates plus a workspace Python binding crate (<code>networky-py</code>).
+    Every Rust crate forbids <code>unsafe</code> code and shares one immutable compressed-sparse-row
+    representation, so Rust programs and the Python package execute the exact same solvers.
+  </p>
+
+  <figure class="plt-diagram-plate plt-wide">
+    <svg
+      class="ny-arch-svg"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 1120 560"
+      width="1120"
+      height="560"
+      role="img"
+      aria-labelledby="ny-arch-title ny-arch-desc"
+    >
+      <title id="ny-arch-title">Networky v0.1.0 Workspace Architecture and Crate DAG</title>
+      <desc id="ny-arch-desc">
+        Three-layer strict acyclic dependency graph and runtime execution pipeline for Networky
+        v0.1.0: L2 Python Bindings (networky-py), L1 Feature Crates (networky-layout,
+        networky-hyper, networky-io), and L0 Core CSR Engine (networky-rs).
+      </desc>
+
+      <defs>
+        <marker id="ny-arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--ink-subtle)" />
+        </marker>
+        <marker id="ny-arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#28b7b4" />
+        </marker>
+        <marker id="ny-arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#ebb04d" />
+        </marker>
+        <marker id="ny-arr-sage" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#9ec165" />
+        </marker>
+      </defs>
+
+      <!-- Dark Espresso Canvas -->
+      <rect x="0" y="0" width="1120" height="560" rx="6" fill="var(--bg-plate)" />
+      <rect x="10" y="10" width="1100" height="540" rx="5" fill="none" stroke="var(--border)" stroke-width="1" />
+
+      <!-- Header -->
+      <g id="ny-header">
+        <text x="38" y="39" font-family="Newsreader Variable, Georgia, serif" font-size="20" font-weight="500" fill="#faf4ec">
+          Networky v0.1.0 - Workspace Architecture and Crate DAG
+        </text>
+        <text x="38" y="57" font-family="Inter Variable, Helvetica, Arial, sans-serif" font-size="11" fill="var(--ink-muted)">
+          3-Layer Acyclic Dependency Graph, 4 Published Pure-Rust Crates, Shared Immutable CSR, Zero-Copy PyO3 Bindings
+        </text>
+
+        <!-- Key row -->
+        <g transform="translate(652, 26)">
+          <rect x="0" y="3" width="14" height="10" rx="2" fill="var(--bg-elevated)" stroke="#ebb04d" stroke-width="1.1" />
+          <text x="20" y="12" font-family="Inter Variable, sans-serif" font-size="10" fill="var(--ink-secondary)">Published Crate (4)</text>
+
+          <rect x="134" y="3" width="14" height="10" rx="2" fill="var(--bg-elevated)" stroke="#28b7b4" stroke-width="1.1" stroke-dasharray="3,2" />
+          <text x="154" y="12" font-family="Inter Variable, sans-serif" font-size="10" fill="var(--ink-secondary)">Workspace Binding</text>
+
+          <line x1="274" y1="8" x2="298" y2="8" stroke="var(--ink-subtle)" stroke-width="1.3" stroke-dasharray="4,2.5" marker-end="url(#ny-arr-muted)" />
+          <text x="306" y="12" font-family="Inter Variable, sans-serif" font-size="10" fill="var(--ink-muted)">Strict DAG Dependency</text>
+        </g>
+
+        <line x1="24" y1="74" x2="1096" y2="74" stroke="var(--border)" stroke-width="1" />
+      </g>
+
+      <!-- Left Layer Labels Column -->
+      <g id="ny-layer-labels" font-family="Inter Variable, Helvetica, Arial, sans-serif">
+        <!-- L2 -->
+        <g transform="translate(24, 92)">
+          <rect x="0" y="0" width="96" height="106" rx="5" fill="var(--bg-elevated)" stroke="#28b7b4" stroke-opacity="0.45" stroke-width="1" />
+          <rect x="10" y="12" width="30" height="18" rx="3" fill="#28b7b4" />
+          <text x="25" y="25" text-anchor="middle" font-family="JetBrains Mono Variable, monospace" font-size="10.5" font-weight="700" fill="var(--bg)">L2</text>
+          <text x="10" y="48" font-size="11.5" font-weight="600" fill="#faf4ec">Bindings</text>
+          <text x="10" y="64" font-size="9.5" fill="var(--ink-muted)">Python API</text>
+          <text x="10" y="78" font-size="9.5" fill="var(--ink-muted)">PyO3 + NumPy</text>
+          <text x="10" y="92" font-size="9.5" fill="var(--ink-muted)">abi3-py310</text>
+        </g>
+
+        <!-- L1 -->
+        <g transform="translate(24, 240)">
+          <rect x="0" y="0" width="96" height="132" rx="5" fill="var(--bg-elevated)" stroke="#d95840" stroke-opacity="0.48" stroke-width="1" />
+          <rect x="10" y="12" width="30" height="18" rx="3" fill="#d95840" />
+          <text x="25" y="25" text-anchor="middle" font-family="JetBrains Mono Variable, monospace" font-size="10.5" font-weight="700" fill="#faf4ec">L1</text>
+          <text x="10" y="48" font-size="11.5" font-weight="600" fill="#faf4ec">Modules</text>
+          <text x="10" y="64" font-size="9.5" fill="var(--ink-muted)">2D/3D Layouts</text>
+          <text x="10" y="78" font-size="9.5" fill="var(--ink-muted)">Hypergraphs</text>
+          <text x="10" y="92" font-size="9.5" fill="var(--ink-muted)">11 File Formats</text>
+          <text x="10" y="106" font-size="9.5" fill="var(--ink-muted)">Parallel Build</text>
+        </g>
+
+        <!-- L0 -->
+        <g transform="translate(24, 414)">
+          <rect x="0" y="0" width="96" height="118" rx="5" fill="var(--bg-elevated)" stroke="#ebb04d" stroke-opacity="0.52" stroke-width="1" />
+          <rect x="10" y="12" width="30" height="18" rx="3" fill="#ebb04d" />
+          <text x="25" y="25" text-anchor="middle" font-family="JetBrains Mono Variable, monospace" font-size="10.5" font-weight="700" fill="var(--bg)">L0</text>
+          <text x="10" y="48" font-size="11.5" font-weight="600" fill="#faf4ec">Core</text>
+          <text x="10" y="64" font-size="9.5" fill="var(--ink-muted)">CSR Topology</text>
+          <text x="10" y="78" font-size="9.5" fill="var(--ink-muted)">Centralities</text>
+          <text x="10" y="92" font-size="9.5" fill="var(--ink-muted)">Leiden &amp; Flows</text>
+          <text x="10" y="106" font-size="9.5" fill="var(--ink-muted)">0 Unsafe Code</text>
+        </g>
+      </g>
+
+      <!-- Dependency Connectors -->
+      <g id="ny-connectors">
+        <!-- L2 -> L1 three crates -->
+        <path d="M 334 198 L 334 218 L 260 218 L 260 236" fill="none" stroke="var(--ink-subtle)" stroke-width="1.35" stroke-dasharray="4,2.5" marker-end="url(#ny-arr-muted)" />
+        <path d="M 520 198 L 520 236" fill="none" stroke="var(--ink-subtle)" stroke-width="1.35" stroke-dasharray="4,2.5" marker-end="url(#ny-arr-muted)" />
+        <path d="M 704 198 L 704 218 L 780 218 L 780 236" fill="none" stroke="var(--ink-subtle)" stroke-width="1.35" stroke-dasharray="4,2.5" marker-end="url(#ny-arr-muted)" />
+
+        <!-- L2 -> L0 direct dependency routed cleanly along right gutter -->
+        <path d="M 906 145 L 922 145 L 922 472 L 910 472" fill="none" stroke="#28b7b4" stroke-width="1.35" stroke-dasharray="4,2.5" marker-end="url(#ny-arr-teal)" />
+
+        <!-- L1 -> L0 dependencies -->
+        <path d="M 260 372 L 260 410" fill="none" stroke="var(--ink-subtle)" stroke-width="1.35" stroke-dasharray="4,2.5" marker-end="url(#ny-arr-muted)" />
+        <path d="M 520 372 L 520 410" fill="none" stroke="var(--ink-subtle)" stroke-width="1.35" stroke-dasharray="4,2.5" marker-end="url(#ny-arr-muted)" />
+        <path d="M 780 372 L 780 410" fill="none" stroke="var(--ink-subtle)" stroke-width="1.35" stroke-dasharray="4,2.5" marker-end="url(#ny-arr-muted)" />
+
+        <rect x="430" y="382" width="180" height="20" rx="10" fill="var(--bg-plate)" stroke="var(--border-strong)" stroke-width="0.9" />
+        <text x="520" y="395.5" text-anchor="middle" font-family="JetBrains Mono Variable, monospace" font-size="9.2" fill="var(--ink-secondary)">Network / DiNetwork CSR</text>
+      </g>
+
+      <!-- L2: Python Bindings -->
+      <g id="ny-layer-l2">
+        <rect x="134" y="92" width="772" height="106" rx="5" fill="var(--bg-elevated)" stroke="#28b7b4" stroke-opacity="0.6" stroke-width="1.2" stroke-dasharray="6,3" />
+
+        <text x="152" y="116" font-family="JetBrains Mono Variable, monospace" font-size="14" font-weight="700" fill="#faf4ec">networky-py</text>
+        <rect x="266" y="102" width="136" height="19" rx="3" fill="var(--bg-subtle)" stroke="#28b7b4" stroke-opacity="0.5" stroke-width="0.8" />
+        <text x="334" y="115" text-anchor="middle" font-family="JetBrains Mono Variable, monospace" font-size="9.5" fill="#28b7b4">python/networky</text>
+        <text x="890" y="115" text-anchor="end" font-family="JetBrains Mono Variable, monospace" font-size="9.5" fill="var(--ink-muted)">crates/networky-py (publish = false)</text>
+
+        <text x="152" y="142" font-family="Inter Variable, sans-serif" font-size="11.2" fill="var(--ink-secondary)">
+          PyO3 0.30 extension (<tspan font-family="JetBrains Mono Variable, monospace" font-size="10.2" fill="#faf4ec">networky._networky</tspan>) exposing <tspan font-family="JetBrains Mono Variable, monospace" font-size="10.2" fill="#faf4ec">networky.layout</tspan>, <tspan font-family="JetBrains Mono Variable, monospace" font-size="10.2" fill="#faf4ec">networky.hyper</tspan>, <tspan font-family="JetBrains Mono Variable, monospace" font-size="10.2" fill="#faf4ec">networky.io</tspan>
+        </text>
+        <text x="152" y="162" font-family="Inter Variable, sans-serif" font-size="10.6" fill="var(--ink-muted)">
+          Releases Python GIL during Rust solvers; hands owned Vec score and coordinate buffers directly to NumPy (zero-copy)
+        </text>
+        <text x="152" y="182" font-family="Inter Variable, sans-serif" font-size="10" fill="var(--ink-subtle)">
+          NetworkX bridges (from_networkx / to_networkx) and PEP 561 type stubs; NumPy is the sole Python runtime dependency
+        </text>
+      </g>
+
+      <!-- L1: Three Sibling Feature Crates -->
+      <g id="ny-layer-l1">
+        <!-- networky-layout -->
+        <g transform="translate(134, 240)">
+          <rect x="0" y="0" width="248" height="132" rx="5" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.2" />
+          <text x="16" y="24" font-family="JetBrains Mono Variable, monospace" font-size="12.5" font-weight="700" fill="#faf4ec">networky-layout</text>
+          <text x="16" y="40" font-family="JetBrains Mono Variable, monospace" font-size="9" fill="var(--ink-subtle)">crates/networky-layout</text>
+          <text x="16" y="61" font-family="Inter Variable, sans-serif" font-size="10.5" fill="var(--ink-secondary)">24 deterministic 2D &amp; 3D layouts</text>
+          <text x="16" y="79" font-family="Inter Variable, sans-serif" font-size="10" fill="var(--ink-muted)">Stress SGD, Pivot MDS, Spectral</text>
+          <text x="16" y="96" font-family="Inter Variable, sans-serif" font-size="10" fill="var(--ink-muted)">ForceAtlas2, FR (Barnes-Hut)</text>
+          <text x="16" y="113" font-family="Inter Variable, sans-serif" font-size="10" fill="var(--ink-muted)">Sugiyama DAG, overlap &amp; metrics</text>
+        </g>
+
+        <!-- networky-hyper -->
+        <g transform="translate(396, 240)">
+          <rect x="0" y="0" width="248" height="132" rx="5" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.2" />
+          <text x="16" y="24" font-family="JetBrains Mono Variable, monospace" font-size="12.5" font-weight="700" fill="#faf4ec">networky-hyper</text>
+          <text x="16" y="40" font-family="JetBrains Mono Variable, monospace" font-size="9" fill="var(--ink-subtle)">crates/networky-hyper</text>
+          <text x="16" y="61" font-family="Inter Variable, sans-serif" font-size="10.5" fill="var(--ink-secondary)">Dual-CSR higher-order graphs</text>
+          <text x="16" y="79" font-family="Inter Variable, sans-serif" font-size="10" fill="var(--ink-muted)">s-walks &amp; s-connected components</text>
+          <text x="16" y="96" font-family="Inter Variable, sans-serif" font-size="10" fill="var(--ink-muted)">HEC / CEC / ZEC / nonlinear scores</text>
+          <text x="16" y="113" font-family="Inter Variable, sans-serif" font-size="10" fill="var(--ink-muted)">Hyper-Forman curvature &amp; cliques</text>
+        </g>
+
+        <!-- networky-io -->
+        <g transform="translate(658, 240)">
+          <rect x="0" y="0" width="248" height="132" rx="5" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.2" />
+          <text x="16" y="24" font-family="JetBrains Mono Variable, monospace" font-size="12.5" font-weight="700" fill="#faf4ec">networky-io</text>
+          <text x="16" y="40" font-family="JetBrains Mono Variable, monospace" font-size="9" fill="var(--ink-subtle)">crates/networky-io</text>
+          <text x="16" y="61" font-family="Inter Variable, sans-serif" font-size="10.5" fill="var(--ink-secondary)">11 formats, 0 external parsers</text>
+          <text x="16" y="79" font-family="Inter Variable, sans-serif" font-size="10" fill="var(--ink-muted)">Edge list, CSV/TSV, AdjList, MTX</text>
+          <text x="16" y="96" font-family="Inter Variable, sans-serif" font-size="10" fill="var(--ink-muted)">GraphML, GEXF, GML, Pajek, DOT</text>
+          <text x="16" y="113" font-family="Inter Variable, sans-serif" font-size="10" fill="var(--ink-muted)">JSON node-link &amp; node label table</text>
+        </g>
+      </g>
+
+      <!-- L0: Core Crate -->
+      <g id="ny-layer-l0">
+        <rect x="134" y="414" width="772" height="118" rx="5" fill="var(--bg-elevated)" stroke="#ebb04d" stroke-opacity="0.7" stroke-width="1.3" />
+
+        <text x="152" y="438" font-family="JetBrains Mono Variable, monospace" font-size="14" font-weight="700" fill="#faf4ec">networky-rs</text>
+        <rect x="266" y="424" width="128" height="19" rx="3" fill="var(--bg-subtle)" stroke="#ebb04d" stroke-opacity="0.55" stroke-width="0.8" />
+        <text x="330" y="437" text-anchor="middle" font-family="JetBrains Mono Variable, monospace" font-size="9.5" fill="#ebb04d">lib: networky</text>
+        <text x="890" y="437" text-anchor="end" font-family="JetBrains Mono Variable, monospace" font-size="9.5" fill="var(--ink-muted)">crates/networky-rs (0 required deps)</text>
+
+        <text x="152" y="464" font-family="Inter Variable, sans-serif" font-size="11.2" fill="var(--ink-secondary)">
+          Immutable compressed sparse rows (<tspan font-family="JetBrains Mono Variable, monospace" font-size="10.2" fill="#faf4ec">Network&lt;N, E&gt;</tspan> &amp; <tspan font-family="JetBrains Mono Variable, monospace" font-size="10.2" fill="#faf4ec">DiNetwork&lt;N, E&gt;</tspan>) with <tspan font-family="JetBrains Mono Variable, monospace" font-size="10.2" fill="#faf4ec">Arc</tspan>-shared topology
+        </text>
+        <text x="152" y="486" font-family="Inter Variable, sans-serif" font-size="10.6" fill="var(--ink-muted)">
+          Centralities (betweenness, closeness, harmonic, eigenvector, PageRank, Katz, current flow, VoteRank, k-core)
+        </text>
+        <text x="152" y="508" font-family="Inter Variable, sans-serif" font-size="10.6" fill="var(--ink-muted)">
+          Leiden communities (modularity &amp; CPM), Forman/Ollivier-Ricci curvature, max-flow, matchings, generators, datasets
+        </text>
+      </g>
+
+      <!-- Right Rail: Runtime Flow -->
+      <g id="ny-pipeline-rail">
+        <rect x="944" y="92" width="152" height="440" rx="6" fill="var(--bg-elevated)" stroke="var(--border)" stroke-width="1" />
+        <text x="1020" y="114" text-anchor="middle" font-family="Inter Variable, sans-serif" font-size="10.5" font-weight="600" fill="#faf4ec" letter-spacing="0.4">
+          Runtime Flow
+        </text>
+        <line x1="958" y1="124" x2="1082" y2="124" stroke="var(--border)" stroke-width="1" />
+
+        <!-- Step 1 -->
+        <g transform="translate(956, 140)">
+          <rect x="0" y="0" width="128" height="86" rx="5" fill="var(--bg-plate)" stroke="#ebb04d" stroke-opacity="0.65" stroke-width="1.1" />
+          <rect x="0" y="0" width="128" height="21" rx="4" fill="#ebb04d" />
+          <text x="64" y="14" text-anchor="middle" font-family="Inter Variable, sans-serif" font-size="9.5" font-weight="700" fill="var(--bg)">1. Build CSR</text>
+          <text x="64" y="40" text-anchor="middle" font-family="JetBrains Mono Variable, monospace" font-size="10.5" font-weight="700" fill="#faf4ec">Network</text>
+          <text x="64" y="57" text-anchor="middle" font-family="Inter Variable, sans-serif" font-size="9" fill="var(--ink-muted)">Validated edge pairs</text>
+          <text x="64" y="72" text-anchor="middle" font-family="Inter Variable, sans-serif" font-size="9" fill="var(--ink-muted)">Arc-shared adjacency</text>
+        </g>
+
+        <line x1="1020" y1="226" x2="1020" y2="270" stroke="#ebb04d" stroke-width="1.4" marker-end="url(#ny-arr-amber)" />
+
+        <!-- Step 2 -->
+        <g transform="translate(956, 274)">
+          <rect x="0" y="0" width="128" height="92" rx="5" fill="var(--bg-plate)" stroke="#9ec165" stroke-opacity="0.65" stroke-width="1.1" />
+          <rect x="0" y="0" width="128" height="21" rx="4" fill="#9ec165" />
+          <text x="64" y="14" text-anchor="middle" font-family="Inter Variable, sans-serif" font-size="9.5" font-weight="700" fill="var(--bg)">2. Run Solvers</text>
+          <text x="64" y="40" text-anchor="middle" font-family="JetBrains Mono Variable, monospace" font-size="10" font-weight="700" fill="#faf4ec">Rust Engines</text>
+          <text x="64" y="57" text-anchor="middle" font-family="Inter Variable, sans-serif" font-size="9" fill="var(--ink-muted)">Centrality &amp; Leiden</text>
+          <text x="64" y="72" text-anchor="middle" font-family="Inter Variable, sans-serif" font-size="9" fill="var(--ink-muted)">Stress SGD &amp; s-walks</text>
+          <text x="64" y="85" text-anchor="middle" font-family="Inter Variable, sans-serif" font-size="8.6" fill="#9ec165">Deterministic seed</text>
+        </g>
+
+        <line x1="1020" y1="366" x2="1020" y2="410" stroke="#9ec165" stroke-width="1.4" marker-end="url(#ny-arr-sage)" />
+
+        <!-- Step 3 -->
+        <g transform="translate(956, 414)">
+          <rect x="0" y="0" width="128" height="94" rx="5" fill="var(--bg-plate)" stroke="#28b7b4" stroke-opacity="0.65" stroke-width="1.1" />
+          <rect x="0" y="0" width="128" height="21" rx="4" fill="#28b7b4" />
+          <text x="64" y="14" text-anchor="middle" font-family="Inter Variable, sans-serif" font-size="9.5" font-weight="700" fill="var(--bg)">3. Emit Arrays</text>
+          <text x="64" y="40" text-anchor="middle" font-family="JetBrains Mono Variable, monospace" font-size="10" font-weight="700" fill="#faf4ec">Node Order</text>
+          <text x="64" y="57" text-anchor="middle" font-family="Inter Variable, sans-serif" font-size="9" fill="var(--ink-muted)">Owned Vec&lt;f64&gt;</text>
+          <text x="64" y="72" text-anchor="middle" font-family="Inter Variable, sans-serif" font-size="9" fill="var(--ink-muted)">Zero-copy NumPy</text>
+          <text x="64" y="85" text-anchor="middle" font-family="Inter Variable, sans-serif" font-size="8.6" fill="#28b7b4">GIL released</text>
+        </g>
+      </g>
+    </svg>
+    <figcaption>
+      The five workspace crates across three strict acyclic layers. Rust programs can depend on{" "}
+      <code>networky-rs</code> alone; only Python uses <code>networky-py</code>.
+    </figcaption>
+  </figure>
+
+  <h2 id="workspace-crates">Crates</h2>
+  <p>
+    Layers run from <code>L0</code> (core CSR topology and graph algorithms) through{" "}
+    <code>L1</code> (layouts, hypergraphs, and file I/O) to <code>L2</code> (Python bindings). A
+    crate depends only on crates in lower layers, so Cargo compiles sibling <code>L1</code> crates
+    in parallel and users pay only for the modules they import.
+  </p>
+
+  <div class="plt-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Layer</th>
+          <th>Crate</th>
+          <th>Dependencies</th>
+          <th>Responsibility</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          crates.map((c) => (
+            <tr>
+              <td class="font-mono plt-layer">{c.layer}</td>
+              <td>
+                {c.published ? (
+                  <a
+                    href={`https://crates.io/crates/${c.name}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <code>{c.name}</code>
+                  </a>
+                ) : (
+                  <code>{c.name}</code>
+                )}
+                <div class="plt-crate-path">{c.path}</div>
+              </td>
+              <td><code>{c.deps}</code></td>
+              <td>
+                {c.role}{" "}
+                <a href={withBase(c.slug)}><code>{c.symbol}</code></a>
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <p>
+    For external files, <a href={withBase("/api/rust-networky-io-read_str/")}><code>read_str</code></a>{" "}
+    parses records into <a href={withBase("/api/rust-networky-io-graphdata/")}><code>GraphData</code></a>.
+    Calling <a href={withBase("/api/rust-networky-io-graphdata-to_network/")}><code>to_network</code></a>{" "}
+    returns the compact CSR graph together with the original node label vector so scores map back
+    to domain identifiers.
+  </p>
+
+  <h2 id="graph-storage">Graph storage</h2>
+  <p>
+    <code>Network</code> stores adjacency in compressed sparse rows. Two consecutive entries in{" "}
+    <code>csr_offsets()</code> delimit a node's contiguous slice inside{" "}
+    <code>csr_neighbor_nodes()</code>. Select a node below to inspect its slice.
+  </p>
+
+  <figure class="plt-diagram-plate plt-wide ny-csr-plate">
+    <div class="ny-csr-grid">
+      <svg
+        class="ny-csr-svg"
+        viewBox="0 0 280 120"
+        role="img"
+        aria-label="A triangle on nodes 0, 1, and 2, with node 3 attached to node 2"
+      >
+        {
+          edges.map(([a, b]) => (
+            <line
+              x1={pos[a][0]}
+              y1={pos[a][1]}
+              x2={pos[b][0]}
+              y2={pos[b][1]}
+              stroke="var(--border-strong)"
+              stroke-width="2.5"
+            />
+          ))
+        }
+        {
+          pos.map(([x, y], i) => (
+            <g data-vertex={i}>
+              <circle cx={x} cy={y} r="15" />
+              <text x={x} y={y + 4.5} text-anchor="middle">
+                {i}
+              </text>
+            </g>
+          ))
+        }
+      </svg>
+
+      <div class="ny-csr-controls">
+        <div class="ny-csr-buttons" role="group" aria-label="Inspect adjacency row">
+          {
+            pos.map((_, i) => (
+              <button type="button" class="plt-btn ny-csr-btn" aria-pressed={i === 2} data-row={i}>
+                Node {i}
+              </button>
+            ))
+          }
+        </div>
+        <div class="ny-csr-array">
+          <span>Row offsets</span>
+          <div>{offsets.map((v) => <span data-offset>{v}</span>)}</div>
+        </div>
+        <div class="ny-csr-array">
+          <span>Neighbor IDs</span>
+          <div>{nodes.map((v) => <span data-neighbor>{v}</span>)}</div>
+        </div>
+      </div>
+    </div>
+    <figcaption aria-live="polite" data-csr-caption>
+      Row 2 starts at offset 4 and stops before 7. Its neighbors are 0, 1, and 3.
+    </figcaption>
+  </figure>
+
+  <p>
+    Each undirected edge contributes two half-edge entries.{" "}
+    <a href={withBase("/api/rust-networky-network-neighbors/")}><code>neighbors</code></a> returns a
+    borrowed slice of <code>(node, edge)</code> pairs with zero allocation. Clones share topology
+    via <code>Arc</code> and own attributes independently. Use{" "}
+    <a href={withBase("/api/rust-networky-dinetwork/")}><code>DiNetwork</code></a> when edge
+    direction matters.
+  </p>
+
+  <Fragment set:html={highlight(csrRust, "rust")} />
+  <Fragment set:html={highlight(csrPython, "python")} />
+
+  <h2 id="execution-pipeline">Execution pipeline</h2>
+  <p>
+    Separating immutable storage, pure algorithmic solvers, and language bindings keeps graph
+    mutations out of inner loops and guarantees that Rust and Python produce identical numbers.
+  </p>
+
+  <ol class="plt-stages plt-wide">
+    {
+      stages.map((st) => (
+        <li>
+          <h3>{st.title}</h3>
+          <p>{st.desc}</p>
+        </li>
+      ))
+    }
+  </ol>
+
+  <h2 id="repeatable-layouts">Repeatable layouts</h2>
+  <p>
+    <a href={withBase("/api/rust-networky-layout-stresssgdoptions/")}><code>StressSgdOptions</code></a>{" "}
+    defaults to <code>seed: 42</code>, controlling pivot selection and constraint shuffling. By
+    default, Stress SGD uses exact shortest paths for connected components up to 2,000 nodes and a
+    sparse landmark approximation above that threshold.
+  </p>
+  <p>
+    Record the graph, node order, crate version, seed, and options alongside exported coordinates.
+    Explore the <a href={withBase("/layouts")}>layout atlas</a> to hold topology fixed while
+    comparing geometric metrics across solvers.
+  </p>
+</DocsLayout>
+
+<script>
+  const rows = [...document.querySelectorAll<HTMLButtonElement>("[data-row]")];
+  const offsets = [...document.querySelectorAll<HTMLElement>("[data-offset]")];
+  const values = [...document.querySelectorAll<HTMLElement>("[data-neighbor]")];
+  const vertices = document.querySelectorAll<SVGGElement>("[data-vertex]");
+  const caption = document.querySelector<HTMLElement>("[data-csr-caption]");
+
+  function inspect(i: number) {
+    const first = Number(offsets[i].textContent);
+    const end = Number(offsets[i + 1].textContent);
+    const ids = values.slice(first, end).map((v) => Number(v.textContent));
+    rows.forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+    vertices.forEach((g, j) => {
+      g.classList.toggle("is-active", i === j);
+      g.classList.toggle("is-linked", ids.includes(j));
+    });
+    offsets.forEach((el, j) => el.classList.toggle("is-active", j === i || j === i + 1));
+    values.forEach((el, j) => el.classList.toggle("is-linked", j >= first && j < end));
+    if (caption) {
+      caption.textContent =
+        "Row " +
+        i +
+        " starts at offset " +
+        first +
+        " and stops before " +
+        end +
+        ". " +
+        (ids.length === 1 ? "Its only neighbor is " : "Its neighbors are ") +
+        new Intl.ListFormat("en").format(ids.map(String)) +
+        ".";
+    }
+  }
+
+  rows.forEach((b, i) => (b.onclick = () => inspect(i)));
+  if (rows.length > 2) inspect(2);
+</script>
+
+<style>
+  .plt-diagram-plate {
+    margin: 1.5rem 0 2.5rem;
+  }
+
+  .plt-diagram-plate > svg.ny-arch-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--stage);
+  }
+
+  .plt-diagram-plate figcaption {
+    margin-top: 0.6rem;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  .plt-layer {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .plt-crate-path {
+    margin-top: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--ink-subtle);
+    white-space: nowrap;
+  }
+
+  /* Phones scroll this table sideways, so keep the description readable. */
+  .plt-table-wrap td:last-child {
+    min-width: 17rem;
+  }
+
+  .plt-table-wrap td:nth-child(2) code {
+    white-space: nowrap;
+  }
+
+  .ny-csr-plate {
+    margin: 1.5rem 0 2rem;
+  }
+
+  .ny-csr-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: 1.5rem;
+    align-items: center;
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-elevated);
+  }
+
+  .ny-csr-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .ny-csr-svg circle {
+    fill: var(--ink-subtle);
+    transition: fill 140ms ease;
+  }
+
+  .ny-csr-svg text {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    fill: var(--bg);
+  }
+
+  .ny-csr-svg .is-active circle {
+    fill: var(--sec-start);
+  }
+
+  .ny-csr-svg .is-linked circle {
+    fill: var(--sec-advanced);
+  }
+
+  .ny-csr-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .ny-csr-btn {
+    padding: 0.36rem 0.78rem;
+    font-size: 0.84rem;
+  }
+
+  .ny-csr-btn[aria-pressed="true"],
+  .ny-csr-btn[aria-pressed="true"]:hover {
+    background: var(--sec-start);
+    border-color: var(--sec-start);
+    color: var(--accent-ink);
+  }
+
+  .ny-csr-array {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+    font-size: 0.86rem;
+    color: var(--ink-secondary);
+  }
+
+  .ny-csr-array > div {
+    display: flex;
+    gap: 4px;
+  }
+
+  .ny-csr-array > div span {
+    width: 1.9rem;
+    text-align: center;
+    line-height: 1.95;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    border-radius: 4px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--ink);
+  }
+
+  .ny-csr-array > div span.is-active {
+    background: var(--sec-start);
+    border-color: var(--sec-start);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  .ny-csr-array > div span.is-linked {
+    background: var(--sec-advanced);
+    border-color: var(--sec-advanced);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  .plt-stages {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: stage;
+  }
+
+  .plt-stages li {
+    counter-increment: stage;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .plt-stages h3 {
+    margin: 0 0 0.5rem !important;
+    font-family: var(--font-serif) !important;
+    font-weight: 400 !important;
+    font-size: 1.2rem !important;
+  }
+
+  .plt-stages h3::before {
+    content: counter(stage) ". ";
+    color: var(--ink-subtle);
+  }
+
+  .plt-stages p {
+    margin: 0 !important;
+    font-size: 0.91rem;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 820px) {
+    .ny-csr-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .ny-csr-svg {
+      max-height: 160px;
+    }
+
+    .ny-csr-array {
+      flex-wrap: wrap;
+    }
+
+    .plt-stages {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

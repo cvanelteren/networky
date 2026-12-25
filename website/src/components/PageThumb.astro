@@ -1,0 +1,114 @@
+---
+// Draws one entry of recipe-thumbs.json (positions computed by networky) as inline SVG.
+interface Drawing {
+  positions: number[][]
+  edges?: number[][]
+  hyperedges?: number[][]
+  score?: number[]
+  groups?: number[]
+}
+interface Props {
+  data: Drawing
+  label: string
+  directed?: boolean
+}
+const { data, label, directed = false } = Astro.props
+const W = 320
+const H = 196
+const pad = 20
+const xs = data.positions.map((p) => p[0])
+const ys = data.positions.map((p) => p[1])
+const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+const scale = Math.min((W - 2 * pad) / (x1 - x0 || 1), (H - 2 * pad) / (y1 - y0 || 1))
+const at = data.positions.map(([x, y]) => [
+  W / 2 + (x - (x0 + x1) / 2) * scale,
+  H / 2 + (y - (y0 + y1) / 2) * scale,
+])
+const colors = ['#5cdbc0', '#f4b65b', '#c85a32', '#86b2f6', '#cd99e6', '#d4d7d4']
+const top = data.score ? Math.max(...data.score) || 1 : 1
+const nodes = at.map(([x, y], i) => {
+  const s = data.score ? data.score[i] / top : 0
+  return {
+    x,
+    y,
+    r: data.score ? 2.4 + 6.4 * s : at.length > 60 ? 3 : 4.6,
+    fill: data.groups
+      ? colors[data.groups[i] % colors.length]
+      : s > 0.999
+        ? '#c85a32'
+        : s > 0.55
+          ? '#f4b65b'
+          : '#5cdbc0',
+  }
+})
+// Convex hull (monotone chain) of the members of each hyperedge.
+function hull(points: number[][]) {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const turn = (o: number[], a: number[], b: number[]) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+  const half = (list: number[][]) => {
+    const out: number[][] = []
+    for (const q of list) {
+      while (out.length > 1 && turn(out[out.length - 2], out[out.length - 1], q) <= 0) out.pop()
+      out.push(q)
+    }
+    return out.slice(0, -1)
+  }
+  return p.length < 3 ? p : [...half(p), ...half([...p].reverse())]
+}
+const hulls = (data.hyperedges ?? []).map((members, i) => ({
+  points: hull(members.map((j) => at[j]))
+    .map((q) => q.join(','))
+    .join(' '),
+  color: colors[i % colors.length],
+}))
+---
+
+<svg class="plt-cb-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+  {
+    hulls.map((h) => (
+      <polygon
+        points={h.points}
+        fill={h.color}
+        stroke={h.color}
+        stroke-width="14"
+        stroke-linejoin="round"
+        opacity="0.14"
+      />
+    ))
+  }
+  {
+    (data.edges ?? []).map(([a, b]) => {
+      const [x, y] = at[a]
+      const [u, v] = at[b]
+      const mx = x + (u - x) * 0.62
+      const my = y + (v - y) * 0.62
+      const angle = (Math.atan2(v - y, u - x) * 180) / Math.PI
+      return (
+        <>
+          <line x1={x} y1={y} x2={u} y2={v} stroke="#a4b2b9" stroke-opacity="0.32" />
+          {directed && (
+            <path
+              d="M-3 -3 3 0 -3 3"
+              fill="none"
+              stroke="#a4b2b9"
+              transform={`translate(${mx} ${my}) rotate(${angle})`}
+            />
+          )}
+        </>
+      )
+    })
+  }
+  {nodes.map((n) => <circle cx={n.x} cy={n.y} r={n.r} fill={n.fill} />)}
+</svg>
+
+<style>
+  .plt-cb-svg {
+    display: block;
+    width: 100%;
+    max-width: 30rem;
+    height: auto;
+    margin: 0 auto;
+    padding: 1.25rem;
+  }
+</style>

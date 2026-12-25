@@ -1,0 +1,28 @@
+---
+interface Props {
+  name?: 'arrow' | 'out' | 'copy' | 'check' | 'menu' | 'down' | 'play' | 'code' | 'swap'
+}
+const { name = 'arrow' } = Astro.props
+const shapes = {
+  arrow: 'M3 12h17m-6-6 6 6-6 6',
+  out: 'M5 19 19 5M6 5h13v13',
+  copy: 'M9 8h11v13H9zM5 16H3V3h11v2',
+  check: 'm4 12 5 5L20 6',
+  menu: 'M3 6h18M3 12h18M3 18h18',
+  down: 'm6 9 6 6 6-6',
+  play: 'M6 4v16l13-8Z',
+  code: 'm7 6-6 6 6 6m10-12 6 6-6 6m-4-15-3 18',
+  swap: 'M3 8h17l-5-5m6 13H4l5 5',
+}
+---
+
+<svg
+  class={'icon ' + name}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"><path d={shapes[name]}></path></svg
+>

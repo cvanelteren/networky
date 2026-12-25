@@ -1,0 +1,231 @@
+---
+import { withBase } from "../lib/url";
+
+const year = new Date().getFullYear();
+---
+
+<footer class="plt-footer">
+  <div class="plt-footer-inner">
+    <div class="plt-footer-brand">
+      <div class="plt-footer-title">
+        <img
+          src={withBase("/logo-dark.svg")}
+          alt=""
+          width="84"
+          height="84"
+          class="plt-footer-logo"
+        />
+        <strong>Networky</strong>
+        <span class="plt-footer-ver">v0.1.0</span>
+      </div>
+      <p class="plt-footer-description">
+        Networky is a Rust and Python library for network analysis, centrality, hypergraphs and
+        graph layouts.
+      </p>
+    </div>
+
+    <div class="plt-footer-cols">
+      <div>
+        <h2>Guides</h2>
+        <ul>
+          <li><a href={withBase("/")}>Home</a></li>
+          <li><a href={withBase("/getting-started")}>Getting started</a></li>
+          <li><a href={withBase("/layouts")}>Layouts</a></li>
+          <li><a href={withBase("/centrality")}>Centrality</a></li>
+          <li><a href={withBase("/cookbook")}>Cookbook</a></li>
+          <li><a href={withBase("/insights")}>Insights</a></li>
+          <li><a href={withBase("/migration")}>Migration guide</a></li>
+          <li><a href={withBase("/how-about")}>How about</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Reference</h2>
+        <ul>
+          <li><a href={withBase("/api")}>API reference</a></li>
+          <li><a href={withBase("/benchmarks")}>Benchmarks</a></li>
+          <li><a href={withBase("/architecture")}>Architecture</a></li>
+          <li><a href={withBase("/ai-policy")}>AI policy</a></li>
+          <li><a href={withBase("/llms.txt")}>llms.txt</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Related links</h2>
+        <ul>
+          <li><a href="https://github.com/cvanelteren/networky" target="_blank" rel="noopener noreferrer">Networky on GitHub</a></li>
+          <li><a href="https://crates.io/crates/networky-rs" target="_blank" rel="noopener noreferrer">Networky on crates.io</a></li>
+          <li><a href="https://docs.rs/networky-rs" target="_blank" rel="noopener noreferrer">API docs on docs.rs</a></li>
+          <li>
+            <a
+              href="https://github.com/sponsors/cvanelteren"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="plt-footer-sponsor"
+            >
+              <svg
+                class="plt-footer-heart"
+                viewBox="0 0 16 16"
+                width="13"
+                height="13"
+                aria-hidden="true"
+                fill="currentColor"
+              >
+                <path d="M8 14.25a.75.75 0 0 1-.5-.19C3.67 10.67 1.5 8.63 1.5 5.75A3.75 3.75 0 0 1 8 3.21a3.75 3.75 0 0 1 6.5 2.54c0 2.88-2.17 4.92-6 8.31a.75.75 0 0 1-.5.19Z" />
+              </svg>
+              <span>Support the dev</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="plt-footer-bottom">
+    <span>© {year} Networky contributors - Apache-2.0 License</span>
+    <a href={withBase("/ai-policy")}>AI policy</a>
+  </div>
+</footer>
+
+<style>
+  .plt-footer {
+    background: var(--stage);
+    color: var(--stage-mist);
+    margin-top: 3rem;
+    border-top: 1px solid var(--stage-line);
+  }
+
+  .plt-footer-inner {
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+    display: grid;
+    grid-template-columns: minmax(220px, 1.2fr) 2fr;
+    gap: 2.5rem;
+  }
+
+  .plt-footer-title {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    font-family: var(--font-serif);
+    font-size: 1.55rem;
+    color: var(--stage-ink);
+  }
+
+  .plt-footer-logo {
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .plt-footer-title strong {
+    font-weight: 400;
+    letter-spacing: -0.015em;
+  }
+
+  .plt-footer-ver {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--stage-dim);
+  }
+
+  .plt-footer-description {
+    margin: 0.65rem 0 0;
+    max-width: 24rem;
+    font-size: 0.9rem;
+    color: var(--stage-mist);
+    line-height: 1.6;
+  }
+
+  .plt-footer-cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(120px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .plt-footer-cols h2 {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-serif);
+    font-size: 1.15rem;
+    font-weight: 500;
+    color: var(--stage-ink);
+  }
+
+  .plt-footer-cols ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+  }
+
+  .plt-footer-cols a {
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    color: var(--stage-mist);
+  }
+
+  .plt-footer-cols a:hover {
+    color: var(--stage-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .plt-footer-sponsor {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .plt-footer-heart {
+    width: 0.85em;
+    height: 0.85em;
+    color: var(--sec-guide, #d95840);
+    flex-shrink: 0;
+  }
+
+  .plt-footer-bottom {
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: 1.15rem 1.5rem 1.75rem;
+    border-top: 1px solid var(--stage-line);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.82rem;
+    color: var(--stage-dim);
+  }
+
+  .plt-footer-bottom a {
+    color: inherit;
+  }
+
+  .plt-footer-bottom a:hover {
+    color: var(--stage-ink);
+  }
+
+  @media (max-width: 780px) {
+    .plt-footer-inner {
+      grid-template-columns: 1fr;
+      gap: 1.75rem;
+    }
+  }
+
+  @media (max-width: 540px) {
+    .plt-footer-cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .plt-footer-cols > :last-child {
+      grid-column: 1 / -1;
+    }
+
+    .plt-footer-cols > :last-child ul {
+      flex-flow: row wrap;
+      gap: 0.5rem 1.25rem;
+    }
+  }
+</style>

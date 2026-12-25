@@ -1,0 +1,7 @@
+node_modules/
+.astro/
+dist/
+.qa-screenshots/
+.cache/
+scripts/fixtures/target/
+scripts/fixtures/Cargo.lock

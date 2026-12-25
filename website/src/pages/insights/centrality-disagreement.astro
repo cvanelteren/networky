@@ -1,0 +1,477 @@
+---
+import art from '../../data/swiss-icons.json'
+import DocsLayout from '../../layouts/DocsLayout.astro'
+import { payload } from '../../lib/data'
+import { withBase } from '../../lib/url'
+
+const essays = [
+  { href: '/insights/centrality-disagreement', label: 'Centrality is not one thing' },
+  { href: '/insights/hypergraphs-beyond-cliques', label: 'Pairwise projections' },
+  { href: '/insights/layouts-and-illusions', label: 'Reading layouts' },
+] as const
+
+const headings = [
+  { slug: 'experiment', text: 'Interactive experiment' },
+  { slug: 'bridges', text: 'Who sits between groups?' },
+  { slug: 'florence', text: 'Second place in Florence' },
+]
+---
+
+<DocsLayout
+  title="Centrality Is Not One Thing"
+  seoTitle="Centrality Is Not One Thing | Networky Insights"
+  description="Member 33 has the most contacts. Member 0 has the shortest paths to everyone else on average."
+  section="Guide"
+  tone="guide"
+  headings={headings}
+  wide={true}
+>
+  <nav class="plt-crumb-bar plt-wide" aria-label="Breadcrumb">
+    <a href={withBase('/insights')}>Insights</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Centrality Is Not One Thing</span>
+  </nav>
+
+  <nav class="plt-essay-switch plt-wide" aria-label="Insights essays">
+    <a href={withBase('/insights')}>All insights</a>
+    {
+      essays.map((e) => (
+        <a
+          href={withBase(e.href)}
+          aria-current={e.href === '/insights/centrality-disagreement' ? 'page' : undefined}
+        >
+          {e.label}
+        </a>
+      ))
+    }
+  </nav>
+
+  <h2 id="experiment">Interactive experiment</h2>
+  <p>
+    Switch between Zachary’s Karate Club and the Florentine marriage network, then toggle the five
+    centrality definitions below. Select any row in the leaderboard to locate that node on the map.
+  </p>
+
+  <figure class="plt-showcase-plate plt-wide">
+    <div class="plt-exp-bar">
+      <select id="sample" class="plt-exp-select" aria-label="Network">
+        <option>Karate Club</option>
+        <option>Florentine Families</option>
+      </select>
+      <div class="plt-exp-choices" role="group" aria-label="Centrality measure">
+        {
+          ['Degree', 'Betweenness', 'Closeness', 'Eigenvector', 'PageRank'].map((m, i) => (
+            <button type="button" aria-pressed={i === 1}>
+              <Fragment set:html={art.shape[i + 5]} />
+              <span>{m}</span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="plt-exp-pair">
+      <div id="map" class="plt-exp-map"></div>
+      <div class="plt-exp-rank-wrap">
+        <div id="scores" class="plt-exp-scores"></div>
+      </div>
+    </div>
+
+    <figcaption class="plt-showcase-caption" id="answer" aria-live="polite"></figcaption>
+
+    <script
+      is:inline
+      type="application/json"
+      id="graphs"
+      set:html={payload(['karate', 'florence'], ['stress_sgd'])}
+    />
+  </figure>
+
+  <h2 id="bridges">Who sits between groups?</h2>
+  <p>
+    Member 0 earns 43.8% of shortest-path credit, compared with 30.4% for member 33. A single bridge
+    can matter more than another tie inside a close circle. Explore all eight definitions in the{' '}
+    <a href={withBase('/centrality')}>Centrality guide</a>.
+  </p>
+
+  <h2 id="florence">Second place in Florence</h2>
+  <p>Medici leads all five measures. The runners-up change with the question.</p>
+
+  <div class="plt-ranks plt-wide">
+    {
+      [
+        ['Betweenness', 'Guadagni', 'Brokerage across marriage paths'],
+        ['Eigenvector', 'Strozzi', 'Ties to well-connected families'],
+        ['Closeness', 'Ridolfi', 'Short average hop distance'],
+      ].map(([key, family, note]) => (
+        <div class="plt-rank-card">
+          <span class="font-mono plt-rank-key">{key}</span>
+          <h3>{family}</h3>
+          <p>{note}</p>
+        </div>
+      ))
+    }
+  </div>
+
+  <p class="plt-source-note">
+    Networks from W. W. Zachary (1977), <em>Journal of Anthropological Research</em> 33, 452–473,
+    and R. L. Breiger and P. E. Pattison (1986), <em>Social Networks</em> 8, 215–256. The club uses
+    zero-based identifiers.
+  </p>
+
+  <nav class="plt-pager plt-wide" aria-label="Essay navigation">
+    <a rel="prev" class="plt-pager-link" href={withBase('/insights')}>
+      <span class="plt-pager-dir">All essays</span>
+      <span class="plt-pager-label">Network science insights</span>
+    </a>
+    <a rel="next" class="plt-pager-link" href={withBase('/insights/hypergraphs-beyond-cliques')}>
+      <span class="plt-pager-dir">Next</span>
+      <span class="plt-pager-label">Why Pairwise Projections Destroy Group Structure</span>
+    </a>
+  </nav>
+</DocsLayout>
+
+<script>
+  import { readGraphs, fit, draw, rank, indices } from '../../lib/graph'
+
+  const data = readGraphs()
+  const sel = document.querySelector<HTMLSelectElement>('#sample')!
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.plt-exp-choices button')
+  let measure = 1
+  let selected = 0
+
+  function render() {
+    const g = data[sel.selectedIndex]
+    const order = rank(g, measure)
+    const s = g.scores[measure]
+    const peak = s[order[0]]
+    const meanings = [
+      'counts direct neighbors',
+      'measures the share of shortest-path credit',
+      'is the reciprocal of mean hop distance here',
+      'rewards ties to highly scored neighbors',
+      'gives the stationary visit share at 85% damping',
+    ]
+    const name = buttons[measure].textContent!.trim()
+    const active = order[selected]
+
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === measure)))
+    document.querySelector('#map')!.innerHTML = draw(g, fit(g.positions.stress_sgd), {
+      score: s,
+      colors: indices(g).map((i) => (i === active ? 2 : 0)),
+      labels: [active],
+      isolines: true,
+    })
+    document.querySelector('#answer')!.textContent =
+      name + ' ' + meanings[measure] + '. Select a row to locate a node.'
+
+    const list = document.querySelector('#scores')!
+    list.replaceChildren(
+      ...order.slice(0, 5).map((u, i) => {
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.setAttribute('aria-pressed', String(i === selected))
+        const label = document.createElement('span')
+        label.className = 'plt-score-name'
+        label.textContent = g.labels[u]
+        const bar = document.createElement('i')
+        bar.style.width = (100 * s[u]) / peak + '%'
+        const value = document.createElement('span')
+        value.className = 'plt-score-val'
+        value.textContent = s[u].toFixed(measure ? 3 : 0)
+        b.append(label, value, bar)
+        b.onclick = () => {
+          selected = i
+          render()
+          list.querySelectorAll('button')[i].focus({ preventScroll: true })
+        }
+        return b
+      }),
+    )
+  }
+
+  sel.onchange = () => {
+    selected = 0
+    render()
+  }
+  buttons.forEach((b, i) => {
+    b.onclick = () => {
+      selected = 0
+      measure = i
+      render()
+    }
+  })
+  render()
+</script>
+
+<style>
+  .plt-crumb-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 1rem;
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  .plt-crumb-bar a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: var(--accent-border);
+    text-underline-offset: 0.22em;
+  }
+
+  .plt-essay-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+    margin: 0 0 1.75rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+  }
+
+  .plt-essay-switch a {
+    padding: 0.3rem 0.78rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--bg-elevated);
+    color: var(--ink-muted);
+    text-decoration: none !important;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+
+  .plt-essay-switch a:hover {
+    color: var(--ink);
+    border-color: var(--ink-muted);
+  }
+
+  .plt-essay-switch a[aria-current='page'] {
+    color: var(--ink);
+    border-color: var(--page-accent-border);
+    background: var(--page-accent-soft);
+  }
+
+  .plt-showcase-plate {
+    margin: 1.25rem 0 2rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    overflow: hidden;
+  }
+
+  .plt-exp-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .plt-exp-select {
+    padding: 0.4rem 0.65rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+
+  .plt-exp-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+  }
+
+  .plt-exp-choices button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.32rem 0.78rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--bg);
+    color: var(--ink-muted);
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+
+  .plt-exp-choices button:hover {
+    color: var(--ink);
+    border-color: var(--ink-muted);
+  }
+
+  .plt-exp-choices :global(.shape) {
+    width: 17px;
+    height: 17px;
+    color: var(--sec-guide);
+  }
+
+  .plt-exp-choices button[aria-pressed='true'] {
+    color: var(--ink);
+    border-color: var(--page-accent-border);
+    background: var(--page-accent-soft);
+  }
+
+  .plt-exp-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: center;
+    padding: 1rem;
+  }
+
+  .plt-exp-map {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    padding: 0.5rem;
+  }
+
+  .plt-exp-scores :global(button) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    width: 100%;
+    position: relative;
+    padding: 0.62rem 0.4rem 0.48rem;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink-secondary);
+    font-size: 0.94rem;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .plt-exp-scores :global(button:hover),
+  .plt-exp-scores :global(button[aria-pressed='true']) {
+    background: var(--bg-subtle);
+    color: var(--ink);
+  }
+
+  .plt-exp-scores :global(.plt-score-val) {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+  }
+
+  .plt-exp-scores :global(i) {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--sec-advanced);
+  }
+
+  .plt-exp-scores :global([aria-pressed='true'] i) {
+    background: var(--sec-guide);
+  }
+
+  .plt-showcase-caption {
+    padding: 0.7rem 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  .plt-ranks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 1.25rem 0 1.5rem;
+  }
+
+  .plt-rank-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    padding: 1rem 1.1rem;
+  }
+
+  .plt-rank-key {
+    font-size: 0.78rem;
+    color: var(--accent);
+  }
+
+  .plt-rank-card h3 {
+    margin: 0.35rem 0 0.3rem !important;
+    font-family: var(--font-serif);
+    font-size: 1.24rem;
+    font-weight: 400;
+    color: var(--ink);
+  }
+
+  .plt-rank-card p {
+    margin: 0 !important;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  .plt-source-note {
+    font-size: var(--text-sm);
+    line-height: 1.58;
+    color: var(--ink-muted);
+  }
+
+  .plt-pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 3rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .plt-pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    justify-self: start;
+    color: var(--ink);
+    text-decoration: none !important;
+  }
+
+  .plt-pager-link[rel='next'] {
+    grid-column: 2;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .plt-pager-dir {
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+  }
+
+  .plt-pager-label {
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    line-height: 1.3;
+  }
+
+  .plt-pager-link:hover .plt-pager-label {
+    color: var(--page-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (max-width: 760px) {
+    .plt-exp-pair,
+    .plt-ranks {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .plt-exp-pair {
+      gap: 1rem;
+      padding: 0.85rem;
+    }
+  }
+</style>

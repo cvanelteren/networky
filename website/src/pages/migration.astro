@@ -1,0 +1,805 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro'
+import { withBase } from '../lib/url'
+import PageCode from '../components/PageCode.astro'
+import { networky, rsMain } from '../lib/pageSnippets'
+
+const headings = [
+  { slug: 'side-by-side', text: 'Side-by-side examples' },
+  { slug: 'table', text: 'Translation table' },
+  { slug: 'parity', text: 'Feature parity' },
+  { slug: 'convert', text: 'NetworkX escape hatch' },
+  { slug: 'faq', text: 'Frequently asked questions' },
+]
+
+type Topic = keyof typeof networky
+const topics: Record<Topic, string> = {
+  build: 'Graph construction',
+  centrality: 'Centrality',
+  paths: 'Paths and components',
+  community: 'Communities',
+  layout: '2D layout',
+  hyper: 'Hypergraphs',
+  io: 'Files and formats',
+}
+
+interface Source {
+  id: string
+  name: string
+  lang: 'python' | 'rust'
+  note: string
+  items: { topic: Topic; note: string; code: string }[]
+}
+
+const pyEdges = `edges = [
+    (0, 1), (0, 2), (1, 2), (2, 3),
+    (3, 4), (3, 5), (4, 5),
+]`
+
+const sources: Source[] = [
+  {
+    id: 'networkx',
+    name: 'NetworkX',
+    lang: 'python',
+    note: 'Networky numbers nodes from zero and returns arrays in node order, where NetworkX returns dictionaries keyed by node.',
+    items: [
+      {
+        topic: 'build',
+        note: 'State the node count up front. Isolated nodes are then part of the graph without extra calls.',
+        code: `import networkx as nx
+
+${pyEdges}
+g = nx.Graph(edges)
+print(g.number_of_nodes(), g.number_of_edges())
+print([d for _, d in sorted(g.degree())])`,
+      },
+      {
+        topic: 'centrality',
+        note: 'Index the result by node ID. Check scaling and tolerances before comparing digits.',
+        code: `import networkx as nx
+
+g = nx.karate_club_graph()
+between = nx.betweenness_centrality(g)
+rank = nx.pagerank(g, alpha=0.85, weight=None)
+close = nx.closeness_centrality(g)
+eigen = nx.eigenvector_centrality(g, weight=None)
+print(between[0], rank[33], close[0], eigen[33])`,
+      },
+      {
+        topic: 'paths',
+        note: 'Networky reports whole-graph hop summaries and components. For one source and target path, convert with to_networkx().',
+        code: `import networkx as nx
+
+g = nx.karate_club_graph()
+print(nx.number_connected_components(g))
+print(nx.diameter(g))
+print(nx.average_shortest_path_length(g))`,
+      },
+      {
+        topic: 'community',
+        note: 'Networky uses Leiden. Labels are arbitrary, so compare which nodes share a label.',
+        code: `import networkx as nx
+
+g = nx.karate_club_graph()
+groups = nx.community.louvain_communities(g, weight=None, seed=0)
+print(len(groups), nx.community.modularity(g, groups, weight=None))`,
+      },
+      {
+        topic: 'layout',
+        note: 'Positions come back as an (n, 2) NumPy array. Coordinates differ between libraries even with equal seeds.',
+        code: `import networkx as nx
+
+g = nx.karate_club_graph()
+pos = nx.spring_layout(g, seed=42)
+print(len(pos), pos[0])`,
+      },
+      {
+        topic: 'hyper',
+        note: 'NetworkX has no hypergraph class. A bipartite graph or clique projection stands in, and the projection forgets which nodes met together.',
+        code: `import networkx as nx
+
+b = nx.Graph()
+for event, members in enumerate([[0, 1, 2], [1, 2, 3]]):
+    b.add_edges_from((f"e{event}", m) for m in members)
+print([b.degree(n) for n in range(4)])`,
+      },
+      {
+        topic: 'io',
+        note: 'The same names cover edge lists, GraphML, GEXF, node-link JSON and seven more formats.',
+        code: `import io
+import networkx as nx
+
+g = nx.parse_edgelist(["0 1", "1 2"])
+buffer = io.BytesIO()
+nx.write_graphml(g, buffer)
+buffer.seek(0)
+print(nx.read_graphml(buffer).number_of_edges())`,
+      },
+    ],
+  },
+  {
+    id: 'igraph',
+    name: 'igraph',
+    lang: 'python',
+    note: 'Both libraries use integer vertex IDs, so most indices carry over unchanged.',
+    items: [
+      {
+        topic: 'build',
+        note: 'Graph(n=..., edges=...) maps directly to Network(n, edges).',
+        code: `import igraph as ig
+
+${pyEdges}
+g = ig.Graph(n=6, edges=edges)
+print(g.vcount(), g.ecount())
+print(g.degree())`,
+      },
+      {
+        topic: 'centrality',
+        note: 'igraph returns raw betweenness. Networky normalizes by default, so pass normalized=False to compare.',
+        code: `import igraph as ig
+
+g = ig.Graph.Famous("Zachary")
+between = g.betweenness()
+rank = g.pagerank(damping=0.85)
+close = g.closeness()
+eigen = g.eigenvector_centrality()
+print(between[0], rank[33], close[0], eigen[33])`,
+      },
+      {
+        topic: 'paths',
+        note: 'connected_components() returns lists of node IDs.',
+        code: `import igraph as ig
+
+g = ig.Graph.Famous("Zachary")
+print(len(g.connected_components()))
+print(g.diameter())
+print(g.average_path_length())`,
+      },
+      {
+        topic: 'community',
+        note: 'Ask igraph for the modularity objective to compare against Networky defaults.',
+        code: `import igraph as ig
+
+g = ig.Graph.Famous("Zachary")
+part = g.community_leiden(objective_function="modularity")
+print(len(part), part.modularity)
+print(part.membership)`,
+      },
+      {
+        topic: 'layout',
+        note: 'Networky offers 24 layout algorithms through ny.layout.',
+        code: `import igraph as ig
+
+g = ig.Graph.Famous("Zachary")
+xy = g.layout("fr")
+print(len(xy), xy[0])`,
+      },
+      {
+        topic: 'io',
+        note: 'Read text directly with ny.io.read_str, or files with ny.read.',
+        code: `import igraph as ig
+
+g = ig.Graph(edges=[(0, 1), (1, 2)])
+g.write_graphml("path.graphml")
+print(ig.Graph.Read_GraphML("path.graphml").ecount())`,
+      },
+    ],
+  },
+  {
+    id: 'petgraph',
+    name: 'petgraph',
+    lang: 'rust',
+    note: 'petgraph is a mutable graph toolkit. Networky stores a compact fixed topology built once, with analysis methods on traits.',
+    items: [
+      {
+        topic: 'build',
+        note: 'from_edges rejects self-loops and duplicate edges instead of storing them.',
+        code: rsMain(
+          'use petgraph::graph::UnGraph;',
+          `let g = UnGraph::<(), ()>::from_edges([
+    (0, 1), (0, 2), (1, 2), (2, 3),
+    (3, 4), (3, 5), (4, 5),
+]);
+println!("{} {}", g.node_count(), g.edge_count());`,
+        ),
+      },
+      {
+        topic: 'centrality',
+        note: 'Import the Centrality trait, then call measures on the network itself.',
+        code: rsMain(
+          'use petgraph::{algo::page_rank, graph::DiGraph};',
+          `let g = DiGraph::<(), ()>::from_edges([(0, 1), (1, 2), (2, 0)]);
+let rank = page_rank(&g, 0.85_f64, 100);
+println!("{rank:?}");`,
+        ),
+      },
+      {
+        topic: 'paths',
+        note: 'Networky returns the component members, plus diameter and mean hop distance.',
+        code: rsMain(
+          'use petgraph::{algo::connected_components, graph::UnGraph};',
+          `let g = UnGraph::<(), ()>::from_edges([(0, 1), (1, 2), (3, 4)]);
+println!("{}", connected_components(&g));`,
+        ),
+      },
+      {
+        topic: 'io',
+        note: 'Use networky-io to read and write eleven graph formats.',
+        code: rsMain(
+          'use petgraph::{dot::Dot, graph::UnGraph};',
+          `let g = UnGraph::<(), ()>::from_edges([(0, 1), (1, 2)]);
+println!("{:?}", Dot::new(&g));`,
+        ),
+      },
+    ],
+  },
+  {
+    id: 'graph-tool',
+    name: 'graph-tool',
+    lang: 'python',
+    note: 'graph-tool stores results in property maps. Read .a to get the array that matches a Networky result. These graph-tool snippets follow its documented API and were not run here.',
+    items: [
+      {
+        topic: 'build',
+        note: 'add_edge_list becomes the edge argument of Network.',
+        code: `import graph_tool.all as gt
+
+${pyEdges}
+g = gt.Graph(directed=False)
+g.add_edge_list(edges)
+print(g.num_vertices(), g.num_edges())`,
+      },
+      {
+        topic: 'centrality',
+        note: 'Normalization conventions differ, so compare rankings first.',
+        code: `import graph_tool.all as gt
+
+g = gt.collection.data["karate"]
+vertex_between, edge_between = gt.betweenness(g)
+rank = gt.pagerank(g, damping=0.85)
+close = gt.closeness(g)
+print(vertex_between.a[0], rank.a[33], close.a[0])`,
+      },
+      {
+        topic: 'community',
+        note: 'Block model inference answers a different question from modularity. Leiden is not a drop-in replacement for it.',
+        code: `import graph_tool.all as gt
+
+g = gt.collection.data["karate"]
+state = gt.minimize_blockmodel_dl(g)
+print(state.get_blocks().a)`,
+      },
+      {
+        topic: 'layout',
+        note: 'Both return one coordinate pair per vertex.',
+        code: `import graph_tool.all as gt
+
+g = gt.collection.data["karate"]
+pos = gt.sfdp_layout(g)
+print(list(pos[g.vertex(0)]))`,
+      },
+    ],
+  },
+]
+
+// Columns: NetworkX, igraph, graph-tool, petgraph, Networky Python, Networky Rust.
+const table: [Topic, string, string[]][] = [
+  [
+    'build',
+    'Build from edges',
+    [
+      'nx.Graph(edges)',
+      'ig.Graph(n, edges)',
+      'g.add_edge_list(edges)',
+      'UnGraph::from_edges',
+      'ny.Network(n, edges)',
+      'Network::from_edges',
+    ],
+  ],
+  [
+    'build',
+    'Directed graph',
+    [
+      'nx.DiGraph',
+      'ig.Graph(directed=True)',
+      'gt.Graph()',
+      'DiGraph',
+      'ny.DiNetwork',
+      'DiNetwork::from_edges',
+    ],
+  ],
+  [
+    'centrality',
+    'Betweenness',
+    [
+      'nx.betweenness_centrality',
+      'g.betweenness',
+      'gt.betweenness',
+      'not built in',
+      'g.betweenness',
+      'betweenness_hops',
+    ],
+  ],
+  [
+    'centrality',
+    'PageRank',
+    ['nx.pagerank', 'g.pagerank', 'gt.pagerank', 'algo::page_rank', 'g.pagerank', 'pagerank'],
+  ],
+  [
+    'centrality',
+    'Closeness',
+    [
+      'nx.closeness_centrality',
+      'g.closeness',
+      'gt.closeness',
+      'not built in',
+      'g.closeness',
+      'closeness',
+    ],
+  ],
+  [
+    'paths',
+    'Components',
+    [
+      'nx.connected_components',
+      'g.connected_components',
+      'gt.label_components',
+      'algo::connected_components',
+      'g.connected_components',
+      'connected_components',
+    ],
+  ],
+  [
+    'paths',
+    'Diameter',
+    [
+      'nx.diameter',
+      'g.diameter',
+      'gt.pseudo_diameter',
+      'not built in',
+      'g.diameter',
+      'hop_summary',
+    ],
+  ],
+  [
+    'paths',
+    'One shortest path',
+    [
+      'nx.shortest_path',
+      'g.get_shortest_path',
+      'gt.shortest_path',
+      'algo::astar',
+      'to_networkx',
+      'not built in',
+    ],
+  ],
+  [
+    'community',
+    'Detection',
+    [
+      'louvain_communities',
+      'g.community_leiden',
+      'minimize_blockmodel_dl',
+      'not built in',
+      'g.leiden',
+      'leiden',
+    ],
+  ],
+  [
+    'layout',
+    'Force layout',
+    [
+      'nx.spring_layout',
+      'g.layout("fr")',
+      'gt.sfdp_layout',
+      'not built in',
+      'layout.force_atlas2',
+      'force_atlas2',
+    ],
+  ],
+  [
+    'hyper',
+    'Hypergraph',
+    [
+      'not built in',
+      'not built in',
+      'not built in',
+      'not built in',
+      'ny.hyper.Hypergraph',
+      'Hypergraph::from_hyperedges',
+    ],
+  ],
+  [
+    'io',
+    'Read and write',
+    [
+      'read_graphml',
+      'Graph.Read_GraphML',
+      'gt.load_graph',
+      'dot::Dot',
+      'ny.read, ny.write',
+      'read_str, write_string',
+    ],
+  ],
+]
+const columns = ['NetworkX', 'igraph', 'graph-tool', 'petgraph', 'Networky Python', 'Networky Rust']
+
+const parity = [
+  [
+    'Simple undirected graphs',
+    'Covered',
+    'Fixed topology in compressed sparse rows. Weights are attached per edge.',
+  ],
+  [
+    'Directed graphs',
+    'Partial',
+    'DiNetwork has ranking, components and ordering. It has fewer measures than the undirected class.',
+  ],
+  ['Centrality', 'Covered', 'Degree, path, spectral, current-flow and curvature measures.'],
+  ['Hypergraphs', 'Added', 'Native hyperedges with s-walk measures and spectral centralities.'],
+  [
+    'Layouts',
+    'Added',
+    '2D and 3D layouts with quality metrics. Drawing is left to your plotting library.',
+  ],
+  [
+    'Self-loops and parallel edges',
+    'Different',
+    'Rejected on construction. Readers offer drop_self_loops and deduplicate.',
+  ],
+  ['Point-to-point shortest paths', 'Not covered', 'Convert with to_networkx() in Python.'],
+  [
+    'Arbitrary node objects',
+    'Different',
+    'Nodes are integers. Python keeps names as labels, Rust keeps typed node data.',
+  ],
+]
+
+const faq = [
+  [
+    'Is Networky a drop-in replacement for NetworkX?',
+    'No. Nodes are integers, results are arrays in node order and the graph is not edited in place. Most analysis calls have a short equivalent in the table above.',
+  ],
+  [
+    'Can I move one step at a time?',
+    'Yes. from_networkx() and to_networkx() convert in both directions, so you can move one computation and keep the rest.',
+  ],
+  [
+    'Will my numbers match exactly?',
+    'Not always. Normalization, tolerances, tie breaking and random number generators differ. Compare on your own graph before switching.',
+  ],
+  [
+    'Do Python and Rust give the same results?',
+    'The Python package calls the Rust crates, so both run the same code.',
+  ],
+]
+
+const convert = `import networkx as nx
+import networky as ny
+
+source = nx.les_miserables_graph()
+g = ny.from_networkx(source)
+rank = g.pagerank()
+top = int(rank.argmax())
+print(g.labels[top], rank[top])
+
+back = ny.to_networkx(g)
+print(nx.shortest_path(back, "Valjean", "Javert"))`
+
+const migrationFaqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map(([q, a]) => ({
+    '@type': 'Question',
+    name: q,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: a,
+    },
+  })),
+}
+---
+
+<DocsLayout
+  title="NetworkX & petgraph migration"
+  seoTitle="Switch from NetworkX, igraph, graph-tool or petgraph | Networky"
+  description="Move from NetworkX, igraph, petgraph or graph-tool to Networky. Compare Python and Rust examples side by side, check feature parity and convert graphs in either direction."
+  keywords="networkx migration, petgraph, igraph, graph-tool, networky, Python, Rust"
+  jsonLd={migrationFaqLd}
+  section="Guide"
+  tone="guide"
+  headings={headings}
+  wide={true}
+>
+  <p>
+    Networky stores fixed topologies in compressed sparse rows with zero-based integer node IDs and
+    returns arrays in node order. Choose the library you use today to compare its calls with the
+    corresponding Networky code.
+  </p>
+
+  <h2 id="side-by-side">Side-by-side examples</h2>
+
+  <div class="plt-bm-tabs plt-wide" data-sources role="group" aria-label="Source library">
+    {
+      sources.map((s, i) => (
+        <button
+          type="button"
+          class:list={['plt-bm-tab', { 'is-active': i === 0 }]}
+          data-source={s.id}
+          aria-pressed={i === 0 ? 'true' : 'false'}
+        >
+          {s.name}
+        </button>
+      ))
+    }
+  </div>
+
+  {
+    sources.map((s, i) => (
+      <div class="plt-wide" data-panel={s.id} hidden={i !== 0}>
+        <div class="plt-mig-list plt-wide">
+          {s.items.map((item, index) => (
+            <section class="plt-mig-item">
+              <h3>{topics[item.topic]}</h3>
+              <p class="plt-mig-note">
+                {index === 0 && s.note + ' '}
+                {item.note}
+              </p>
+              <div class="plt-mig-grid">
+                <PageCode comparison tabs={[{ label: s.name, lang: s.lang, code: item.code }]} />
+                <PageCode
+                  comparison
+                  accent
+                  tabs={
+                    s.lang === 'rust'
+                      ? [
+                          {
+                            label: 'Networky Rust',
+                            lang: 'rust',
+                            code: networky[item.topic].rust,
+                          },
+                        ]
+                      : [
+                          {
+                            label: 'Networky Python',
+                            lang: 'python',
+                            code: networky[item.topic].python,
+                          },
+                          {
+                            label: 'Networky Rust',
+                            lang: 'rust',
+                            code: networky[item.topic].rust,
+                          },
+                        ]
+                  }
+                />
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+    ))
+  }
+
+  <h2 id="table">Translation table</h2>
+  <p>Filter by topic to compare equivalent calls across Python and Rust graph libraries.</p>
+
+  <div class="plt-bm-tabs plt-wide" role="group" aria-label="Topic">
+    <button type="button" class="plt-bm-tab is-active" data-topic="all" aria-pressed="true">
+      All
+    </button>
+    {
+      Object.entries(topics).map(([key, label]) => (
+        <button type="button" class="plt-bm-tab" data-topic={key} aria-pressed="false">
+          {label}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="plt-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Task</th>
+          {columns.map((c) => <th>{c}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {
+          table.map(([topic, task, cells]) => (
+            <tr data-row={topic}>
+              <th scope="row">{task}</th>
+              {cells.map((cell) => (
+                <td class:list={{ 'font-mono': cell !== 'not built in' }}>{cell}</td>
+              ))}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Browse every Python and Rust signature in the <a href={withBase('/api/')}>full API reference</a
+    >.
+  </p>
+
+  <h2 id="parity">Feature parity</h2>
+  <p>
+    This table summarizes what works in Networky today, what it adds beyond pairwise graph
+    libraries, and where it takes a different path.
+  </p>
+
+  <div class="plt-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Feature area</th>
+          <th>Status</th>
+          <th>Behavior in Networky</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          parity.map(([area, status, detail]) => (
+            <tr>
+              <th scope="row">{area}</th>
+              <td>
+                <span class="font-mono">{status}</span>
+              </td>
+              <td>{detail}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="convert">NetworkX escape hatch</h2>
+  <p>
+    Convert at the boundary with <code>ny.from_networkx()</code> and{' '}
+    <code>ny.to_networkx()</code>. Original node names survive as <code>g.labels</code>, so you can
+    run fast Rust centrality or community detection in Networky and keep NetworkX for anything
+    Networky leaves out.
+  </p>
+  <PageCode tabs={[{ label: 'python', lang: 'python', code: convert }]} />
+  <p>
+    For common modeling questions on directed graphs, edge weights and hypergraphs, see the <a
+      href={withBase('/how-about/')}>practical questions guide</a
+    >.
+  </p>
+
+  <h2 id="faq">Frequently asked questions</h2>
+  <dl class="plt-faq-list">
+    {
+      faq.map(([q, a]) => (
+        <div class="plt-faq-item">
+          <dt>{q}</dt>
+          <dd>{a}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</DocsLayout>
+
+<script>
+  const press = (buttons: HTMLButtonElement[], on: HTMLButtonElement) =>
+    buttons.forEach((b) => {
+      const active = b === on
+      b.setAttribute('aria-pressed', String(active))
+      b.classList.toggle('is-active', active)
+    })
+
+  const sources = [...document.querySelectorAll<HTMLButtonElement>('button[data-source]')]
+  sources.forEach((button) => {
+    button.onclick = () => {
+      press(sources, button)
+      document
+        .querySelectorAll<HTMLElement>('[data-panel]')
+        .forEach((p) => (p.hidden = p.dataset.panel !== button.dataset.source))
+    }
+  })
+
+  const topics = [...document.querySelectorAll<HTMLButtonElement>('button[data-topic]')]
+  topics.forEach((button) => {
+    button.onclick = () => {
+      press(topics, button)
+      const topic = button.dataset.topic
+      document
+        .querySelectorAll<HTMLElement>('[data-row]')
+        .forEach((r) => (r.hidden = topic !== 'all' && r.dataset.row !== topic))
+    }
+  })
+</script>
+
+<style>
+  .plt-faq-list {
+    margin: 1.25rem 0 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .plt-faq-item {
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .plt-faq-item:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .plt-faq-item dt {
+    font-family: var(--font-serif);
+    font-size: 1.15rem;
+    font-weight: 400;
+    color: var(--ink);
+    margin: 0 0 0.35rem;
+  }
+
+  .plt-faq-item dd {
+    margin: 0;
+    color: var(--ink-muted);
+    line-height: 1.65;
+  }
+
+  .plt-mig-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2.25rem;
+    margin: 1.5rem 0 2.5rem;
+  }
+
+  .plt-mig-item h3 {
+    margin: 0 0 0.35rem;
+  }
+
+  .plt-mig-note {
+    margin: 0 0 0.85rem;
+    max-width: var(--measure);
+    color: var(--ink-muted);
+    font-size: 0.94rem;
+  }
+
+  .plt-mig-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: stretch;
+  }
+
+  .plt-bm-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .plt-bm-tab {
+    padding: 0.6rem 0 0.5rem;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+
+  .plt-bm-tab:hover {
+    color: var(--ink);
+  }
+
+  .plt-bm-tab.is-active {
+    border-bottom-color: var(--ink);
+    color: var(--ink);
+  }
+
+  @media (max-width: 820px) {
+    .plt-mig-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

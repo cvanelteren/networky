@@ -1,0 +1,279 @@
+---
+import { GUIDE_NAV, TOP_NAV, isGuidePath } from "../lib/navigation";
+import { isActivePath, stripBase, withBase } from "../lib/url";
+
+interface Props {
+  showSidebarToggle?: boolean;
+}
+
+const { showSidebarToggle = false } = Astro.props;
+const currentPath = Astro.url.pathname;
+const guideActive = isGuidePath(stripBase(currentPath));
+const [firstNav, ...restNav] = TOP_NAV;
+---
+
+<header class="plt-header">
+  <div class="plt-header-inner">
+    <div class="plt-header-left">
+      <a href={withBase("/")} class="plt-brand" aria-label="Networky home">
+        <img
+          src={withBase("/logo-dark.svg")}
+          alt=""
+          width="76"
+          height="76"
+          class="plt-brand-mark"
+        />
+        <span class="plt-brand-word">Networky</span>
+      </a>
+
+      <nav class="plt-top-nav" aria-label="Primary navigation">
+        {
+          firstNav && (
+            <a
+              href={withBase(firstNav.href)}
+              class:list={["plt-nav-link", { "is-active": isActivePath(currentPath, firstNav.href) }]}
+              aria-current={isActivePath(currentPath, firstNav.href) ? "page" : undefined}
+            >
+              {firstNav.label}
+            </a>
+          )
+        }
+
+        <div class="plt-nav-dropdown" data-nav-dropdown>
+          <button
+            type="button"
+            class:list={["plt-nav-link", "plt-nav-dropdown-trigger", { "is-active": guideActive }]}
+            aria-haspopup="menu"
+            aria-expanded="false"
+            data-nav-dropdown-trigger
+          >
+            <span>Guides</span>
+            <svg
+              class="plt-nav-chevron"
+              width="12"
+              height="12"
+              viewBox="0 0 12 12"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M2.5 4.25L6 7.75L9.5 4.25"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+          <div class="plt-nav-dropdown-menu" role="menu" aria-label="Guides" data-nav-dropdown-menu>
+            {
+              GUIDE_NAV.map((item) => {
+                const active = isActivePath(currentPath, item.href);
+                return (
+                  <a
+                    href={withBase(item.href)}
+                    role="menuitem"
+                    class:list={["plt-nav-dropdown-item", { "is-active": active }]}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    {item.label}
+                  </a>
+                );
+              })
+            }
+          </div>
+        </div>
+
+        {
+          restNav.map((item) => {
+            const active = isActivePath(currentPath, item.href);
+            return (
+              <a
+                href={withBase(item.href)}
+                class:list={["plt-nav-link", { "is-active": active }]}
+                aria-current={active ? "page" : undefined}
+              >
+                {item.label}
+              </a>
+            );
+          })
+        }
+      </nav>
+    </div>
+
+    <div class="plt-header-right">
+      <a
+        href="https://github.com/cvanelteren/networky"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="plt-pkg-link"
+        title="Networky on GitHub"
+      >
+        GitHub
+      </a>
+      <a
+        href="https://crates.io/crates/networky-rs"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="plt-pkg-link"
+        title="Networky on crates.io"
+      >
+        crates.io
+      </a>
+      <span class="plt-version">v0.1.0</span>
+
+      {
+        showSidebarToggle && (
+          <button
+            type="button"
+            class="plt-mobile-menu-btn"
+            aria-label="Toggle documentation navigation"
+            aria-expanded="false"
+            data-sidebar-toggle
+          >
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        )
+      }
+    </div>
+  </div>
+</header>
+
+<style>
+  .plt-header {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    height: var(--header-height);
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .plt-header-inner {
+    max-width: var(--container-max);
+    height: 100%;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .plt-header-left {
+    display: flex;
+    align-items: center;
+    gap: 1.85rem;
+    min-width: 0;
+  }
+
+  .plt-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+
+  .plt-brand-mark {
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .plt-brand-word {
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .plt-top-nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.7rem, 1.35vw, 1.35rem);
+  }
+
+  .plt-nav-link {
+    padding-block: 0.5rem;
+    font-size: var(--text-sm);
+    font-weight: 450;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .plt-nav-link:hover,
+  .plt-pkg-link:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
+  }
+
+  .plt-nav-link.is-active {
+    color: var(--page-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
+    font-weight: 500;
+  }
+
+  .plt-header-right {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  .plt-pkg-link {
+    padding-block: 0.5rem;
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  .plt-version {
+    padding-left: 1.1rem;
+    box-shadow: inset 1px 0 0 var(--border-strong);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+  }
+
+  .plt-mobile-menu-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+
+  .plt-mobile-menu-btn:hover,
+  .plt-mobile-menu-btn[aria-expanded="true"] {
+    color: var(--ink);
+  }
+
+  @media (max-width: 1024px) {
+    .plt-mobile-menu-btn {
+      display: inline-flex;
+    }
+    .plt-top-nav {
+      display: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .plt-version,
+    .plt-pkg-link {
+      display: none;
+    }
+    .plt-header-inner {
+      padding: 0 0.85rem;
+    }
+  }
+</style>

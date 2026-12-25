@@ -1,0 +1,575 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro'
+import { withBase } from '../lib/url'
+import PageCode from '../components/PageCode.astro'
+import { networky, rsMain } from '../lib/pageSnippets'
+
+// Small schematics. n = nodes, e = edges, p = extra shapes drawn underneath.
+interface Sketch {
+  n: [number, number, number?][]
+  e?: [number, number][]
+  p?: string
+}
+const ring = (cx: number, cy: number, r: number, k: number, tone = 0) =>
+  Array.from({ length: k }, (_, i): [number, number, number] => [
+    cx + r * Math.cos((2 * Math.PI * i) / k),
+    cy + r * Math.sin((2 * Math.PI * i) / k),
+    tone,
+  ])
+const loop = (start: number, k: number): [number, number][] =>
+  Array.from({ length: k }, (_, i) => [start + i, start + ((i + 1) % k)])
+const tree: Sketch = {
+  n: [
+    [100, 16, 2],
+    [55, 52, 1],
+    [145, 52, 1],
+    [30, 90],
+    [80, 90],
+    [120, 90],
+    [170, 90],
+  ],
+  e: [
+    [0, 1],
+    [0, 2],
+    [1, 3],
+    [1, 4],
+    [2, 5],
+    [2, 6],
+  ],
+}
+const sketches: Record<string, Sketch> = {
+  hairball: {
+    n: [...ring(52, 54, 30, 6), ...ring(150, 54, 30, 6, 1)],
+    e: [...loop(0, 6), ...loop(6, 6), [0, 3], [1, 4], [2, 5], [6, 9], [7, 10], [8, 11], [0, 9]],
+  },
+  tree,
+  groups: {
+    n: [...ring(45, 40, 20, 4), ...ring(155, 40, 20, 4, 1), ...ring(100, 76, 20, 4, 2)],
+    e: [...loop(0, 4), ...loop(4, 4), ...loop(8, 4), [0, 6], [1, 8], [5, 9]],
+  },
+  radial: {
+    n: [[100, 53, 2], ...ring(100, 53, 24, 5, 1), ...ring(100, 53, 45, 9)],
+    e: [1, 2, 3, 4, 5]
+      .map((i): [number, number] => [0, i])
+      .concat([
+        [1, 6],
+        [2, 8],
+        [3, 10],
+        [4, 12],
+        [5, 14],
+      ]),
+  },
+  seed: {
+    n: [
+      [22, 30],
+      [50, 76],
+      [72, 32],
+      [128, 30],
+      [156, 76],
+      [178, 32],
+    ],
+    e: [
+      [0, 1],
+      [1, 2],
+      [0, 2],
+      [3, 4],
+      [4, 5],
+      [3, 5],
+    ],
+    p: '<path d="M90 55h20M104 49l8 6-8 6" fill="none" stroke="#f4b65b" stroke-width="2"/>',
+  },
+  reach: {
+    n: [[100, 53, 2], ...ring(100, 53, 40, 7)],
+    e: Array.from({ length: 7 }, (_, i): [number, number] => [0, i + 1]),
+  },
+  broker: {
+    n: [
+      [30, 26],
+      [30, 80],
+      [62, 53],
+      [100, 53, 2],
+      [138, 53],
+      [170, 26],
+      [170, 80],
+    ],
+    e: [
+      [0, 1],
+      [0, 2],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [4, 5],
+      [4, 6],
+      [5, 6],
+    ],
+  },
+  feedback: {
+    n: [
+      [55, 25],
+      [145, 25, 1],
+      [145, 82, 2],
+      [55, 82],
+    ],
+    e: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 0],
+      [0, 2],
+    ],
+    p: '<path d="M166 40q24 14 0 28M172 62l-7 6 9 4" fill="none" stroke="#f4b65b" stroke-width="1.6"/>',
+  },
+  spectral: {
+    n: [
+      [72, 30, 2],
+      [115, 26, 1],
+      [118, 72, 1],
+      [70, 76, 1],
+      [28, 53],
+      [170, 53],
+    ],
+    e: [
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [1, 2],
+      [1, 3],
+      [2, 3],
+      [4, 0],
+      [5, 2],
+    ],
+  },
+  hyper: {
+    n: [
+      [52, 30],
+      [52, 80],
+      [100, 30, 2],
+      [100, 80, 2],
+      [150, 55, 1],
+    ],
+    p: '<g stroke-width="22" stroke-linejoin="round" opacity=".2"><path d="M52 30 100 30 100 80 52 80Z" fill="#5cdbc0" stroke="#5cdbc0"/><path d="M100 30 150 55 100 80Z" fill="#f4b65b" stroke="#f4b65b"/></g>',
+  },
+  clique: {
+    n: [
+      [52, 30],
+      [52, 80],
+      [100, 30, 2],
+      [100, 80, 2],
+      [150, 55, 1],
+    ],
+    e: [
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [1, 2],
+      [1, 3],
+      [2, 3],
+      [2, 4],
+      [3, 4],
+    ],
+  },
+  languages: {
+    n: [
+      [45, 53, 1],
+      [100, 53, 2],
+      [155, 53],
+    ],
+    e: [
+      [0, 1],
+      [1, 2],
+    ],
+  },
+  files: {
+    n: [
+      [112, 34],
+      [150, 40, 1],
+      [132, 76, 2],
+    ],
+    e: [
+      [0, 1],
+      [1, 2],
+      [0, 2],
+    ],
+    p: '<path d="M34 18h30l14 14v56H34zM64 18v14h14M42 48h24M42 60h24M42 72h16M84 53h16M95 48l6 5-6 5" fill="none" stroke="#a4b2b9" stroke-width="1.6"/>',
+  },
+  weights: {
+    n: [
+      [40, 76],
+      [100, 24, 2],
+      [160, 76, 1],
+    ],
+    p: '<g fill="none" stroke="#a4b2b9" stroke-opacity=".55"><path d="M40 76 100 24" stroke-width="9"/><path d="M100 24 160 76" stroke-width="3"/><path d="M40 76H160" stroke-width="1.2"/></g>',
+  },
+  directed: {
+    n: [
+      [35, 53],
+      [100, 25, 1],
+      [100, 82, 1],
+      [165, 53, 2],
+    ],
+    e: [
+      [0, 1],
+      [0, 2],
+      [1, 3],
+      [2, 3],
+    ],
+    p: '<path d="M62 36l10 1-5 8M62 70l10-1-5-8M128 30l8 7-10 3M128 77l8-7-10-3" fill="none" stroke="#f4b65b" stroke-width="1.6"/>',
+  },
+  split: {
+    n: [...ring(45, 53, 24, 3), ...ring(108, 53, 18, 3, 1), [172, 53, 2]],
+    e: [...loop(0, 3), ...loop(3, 3)],
+  },
+  large: {
+    n: Array.from({ length: 70 }, (_, i): [number, number, number] => {
+      const r = 5.6 * Math.sqrt(i + 1)
+      return [100 + r * 1.7 * Math.cos(i * 2.4), 53 + r * Math.sin(i * 2.4), i < 3 ? 2 : 0]
+    }),
+  },
+}
+const colors = ['#5cdbc0', '#f4b65b', '#c85a32']
+
+interface Card {
+  sketch: string
+  question: string
+  answer: string
+  links: [string, string][]
+}
+interface Topic {
+  id: string
+  name: string
+  title: string
+  cards: Card[]
+  code: { after: string; title: string; python: string; rust: string }[]
+}
+
+const topics: Topic[] = [
+  {
+    id: 'layouts',
+    name: 'Layouts',
+    title: 'How about choosing a layout?',
+    cards: [
+      {
+        sketch: 'hairball',
+        question: 'My drawing is a hairball',
+        answer:
+          'Try ForceAtlas2 with lin_log, or the community layout to pull groups apart. A clearer picture does not prove that a group exists.',
+        links: [
+          ['/insights/layouts-and-illusions/', 'Layouts and illusions'],
+          ['/api/python-layout-community/', 'community'],
+        ],
+      },
+      {
+        sketch: 'tree',
+        question: 'I have a tree or a DAG',
+        answer:
+          'Use radial_tree for a rooted tree and sugiyama for layers in a directed acyclic graph.',
+        links: [
+          ['/api/python-layout-sugiyama/', 'sugiyama'],
+          ['/api/python-layout-radial_tree/', 'radial_tree'],
+        ],
+      },
+      {
+        sketch: 'groups',
+        question: 'I know the communities',
+        answer:
+          'community_ring finds groups and places them around a circle. multipartite keeps groups you supply in columns.',
+        links: [
+          ['/api/python-layout-community_ring/', 'community_ring'],
+          ['/api/python-layout-multipartite/', 'multipartite'],
+        ],
+      },
+      {
+        sketch: 'radial',
+        question: 'I want rings or geography',
+        answer:
+          'concentric places high scores in the middle. There is no map projection: pass your own longitude and latitude to your plotting library.',
+        links: [
+          ['/api/python-layout-concentric/', 'concentric'],
+          ['/layouts/', 'All layouts'],
+        ],
+      },
+      {
+        sketch: 'seed',
+        question: 'The picture must not change',
+        answer:
+          'Fix the seed, the node order and the package version. Save the coordinates if a figure must stay identical.',
+        links: [['/api/python-layout-force_atlas2/', 'force_atlas2']],
+      },
+    ],
+    code: [
+      {
+        after: 'tree',
+        title: 'A tree and a layered graph',
+        python: `import networky as ny
+
+tree = ny.generators.binary_tree(15)
+print(ny.layout.radial_tree(tree, root=0).shape)
+
+dag = ny.generators.layered_dag([2, 4, 3], 0.5, seed=1)
+result = ny.layout.sugiyama(dag)
+print(result.positions.shape, result.crossings)`,
+        rust: rsMain(
+          `use networky::{DiNetwork, Network};
+use networky_layout::{radial_tree_layout, sugiyama_layout_directed};`,
+          `let tree = Network::from_edges(7, [
+    (0, 1), (0, 2), (1, 3), (1, 4), (2, 5), (2, 6),
+])?;
+println!("{}", radial_tree_layout(&tree, 0).coords.len());
+let dag = DiNetwork::from_edges(4, [(0, 1), (0, 2), (1, 3), (2, 3)])?;
+let layered = sugiyama_layout_directed(&dag, Default::default());
+println!("{}", layered.layout.coords.len());`,
+        ),
+      },
+      { after: 'seed', title: 'A reproducible force layout', ...networky.layout },
+    ],
+  },
+  {
+    id: 'centrality',
+    name: 'Centrality',
+    title: 'How about picking a centrality measure?',
+    cards: [
+      {
+        sketch: 'reach',
+        question: 'Who reaches the most others?',
+        answer:
+          'Degree counts direct ties. Harmonic and closeness count how short the trips to everyone else are.',
+        links: [
+          ['/centrality/degree/', 'Degree'],
+          ['/centrality/harmonic/', 'Harmonic'],
+        ],
+      },
+      {
+        sketch: 'broker',
+        question: 'Who connects separate groups?',
+        answer: 'Betweenness gives credit to nodes on shortest paths between other pairs.',
+        links: [
+          ['/centrality/betweenness/', 'Betweenness'],
+          ['/insights/centrality-disagreement/', 'When measures disagree'],
+        ],
+      },
+      {
+        sketch: 'feedback',
+        question: 'Who benefits from feedback?',
+        answer:
+          'PageRank follows a damped random walk. Katz counts every walk, discounted by its length.',
+        links: [
+          ['/centrality/pagerank/', 'PageRank'],
+          ['/centrality/katz/', 'Katz'],
+        ],
+      },
+      {
+        sketch: 'spectral',
+        question: 'Who sits among the well connected?',
+        answer: 'Eigenvector centrality scores a node by the scores of its neighbours.',
+        links: [['/centrality/eigenvector/', 'Eigenvector']],
+      },
+    ],
+    code: [{ after: 'spectral', title: 'Compute several and compare', ...networky.centrality }],
+  },
+  {
+    id: 'groups',
+    name: 'Group interactions',
+    title: 'How about meetings, papers and reactions?',
+    cards: [
+      {
+        sketch: 'hyper',
+        question: 'Events involve more than two',
+        answer:
+          'Store each event as one hyperedge with the hyper module. Overlap between events stays measurable through s-walks.',
+        links: [
+          ['/insights/hypergraphs-beyond-cliques/', 'Beyond cliques'],
+          ['/api/python-hypergraph/', 'Hypergraph'],
+        ],
+      },
+      {
+        sketch: 'clique',
+        question: 'Can I just use pairs?',
+        answer:
+          'A clique projection keeps who met whom and drops which event held them. Use it only when that is enough.',
+        links: [['/api/python-hypergraph-clique_expansion/', 'clique_expansion']],
+      },
+    ],
+    code: [{ after: 'clique', title: 'Hyperedges and their projection', ...networky.hyper }],
+  },
+  {
+    id: 'tools',
+    name: 'Languages and files',
+    title: 'How about Rust, Python and file formats?',
+    cards: [
+      {
+        sketch: 'languages',
+        question: 'Rust or Python?',
+        answer:
+          'Choose Python for notebooks and NumPy pipelines. Choose Rust for typed node data, custom weights or a single binary. The computations are the same code.',
+        links: [
+          ['/api/', 'API reference'],
+          ['/migration/', 'Migration guide'],
+        ],
+      },
+      {
+        sketch: 'files',
+        question: 'My graph lives in a file',
+        answer:
+          'Read and write edge lists, CSV, GraphML, GEXF, GML, Pajek, DOT and node-link JSON. An edge list cannot record isolated nodes.',
+        links: [
+          ['/api/python-io-read/', 'read'],
+          ['/api/python-io-write/', 'write'],
+        ],
+      },
+    ],
+    code: [{ after: 'files', title: 'Round trip through three formats', ...networky.io }],
+  },
+  {
+    id: 'shapes',
+    name: 'Difficult graphs',
+    title: 'How about directed, weighted, split or large graphs?',
+    cards: [
+      {
+        sketch: 'directed',
+        question: 'My edges have a direction',
+        answer:
+          'Use DiNetwork for PageRank, strong components, topological order and trophic levels.',
+        links: [['/api/python-dinetwork/', 'DiNetwork']],
+      },
+      {
+        sketch: 'weights',
+        question: 'My edges have weights',
+        answer:
+          'Attach weights and request them per method. A distance is a cost, while a tie strength is the opposite, so convert before path measures.',
+        links: [['/api/python-network-with_edge_weights/', 'with_edge_weights']],
+      },
+      {
+        sketch: 'split',
+        question: 'My graph is in pieces',
+        answer:
+          'Check components first. Harmonic stays meaningful across pieces, while diameter and mean distance are undefined.',
+        links: [['/api/python-network-connected_components/', 'connected_components']],
+      },
+      {
+        sketch: 'large',
+        question: 'My graph is large',
+        answer:
+          'Estimate betweenness with betweenness_approx and pick pivot_mds or multilevel layouts. Time one run on your data before scaling up.',
+        links: [
+          ['/api/python-network-betweenness_approx/', 'betweenness_approx'],
+          ['/api/python-layout-pivot_mds/', 'pivot_mds'],
+        ],
+      },
+    ],
+    code: [
+      {
+        after: 'weights',
+        title: 'Direction and weight',
+        python: `import networky as ny
+
+d = ny.DiNetwork(3, [(0, 1), (1, 2), (0, 2)])
+print(d.is_dag(), d.topological_sort())
+print(d.pagerank())
+
+w = ny.Network(3, [(0, 1), (1, 2), (0, 2)], weights=[4.0, 1.0, 1.0])
+print(w.strength())
+print(w.pagerank(weighted=True))`,
+        rust: rsMain(
+          'use networky::{DiCentrality, DiNetwork};',
+          `let d = DiNetwork::from_edges(3, [(0, 1), (1, 2), (0, 2)])?;
+println!("{} {:?}", d.is_dag(), d.topological_sort());
+println!("{:?}", d.directed_pagerank(0.85, 1e-10, 1000)?);`,
+        ),
+      },
+      {
+        after: 'large',
+        title: 'Pieces and size',
+        python: `import networky as ny
+
+split = ny.Network(5, [(0, 1), (1, 2), (3, 4)])
+print(split.connected_components())
+print(split.harmonic())
+
+big = ny.barabasi_albert(5000, 3, seed=1)
+approx = big.betweenness_approx(epsilon=0.02, delta=0.1, seed=1)
+print(approx.argmax(), approx.max())`,
+        rust: rsMain(
+          'use networky::{Centrality, barabasi_albert, connected_components};',
+          `let big = barabasi_albert(5000, 3, 1)?;
+println!("{}", connected_components(&big).len());
+let approx = big.betweenness_kadabra(0.02, 0.1, 1)?;
+println!("{}", approx.scores.len());`,
+        ),
+      },
+    ],
+  },
+]
+
+const headings = topics.map(({ id, name }) => ({ slug: id, text: name }))
+---
+
+<DocsLayout
+  title="How about your network?"
+  seoTitle="Network layouts, centrality and hypergraphs | Networky"
+  description="Choose a layout, compare centrality measures and model group interactions. These examples show how to work with directed, weighted or disconnected graphs in Python and Rust."
+  keywords="networky, graph layouts, centrality, hypergraphs, Python, Rust"
+  section="Guide"
+  tone="guide"
+  headings={headings}
+>
+  <h2 id={topics[0].id}>{topics[0].title}</h2>
+  {
+    topics.map((topic, i) => (
+      <>
+        {i > 0 && <h2 id={topic.id}>{topic.title}</h2>}
+        {topic.cards.map((card) => (
+          <>
+            <p>
+              <strong>{card.question.endsWith("?") ? card.question : card.question + "."}</strong>{' '}
+              {card.answer} See{' '}
+              {card.links.map(([href, label], i) => (
+                <>
+                  {i > 0 && ' and '}
+                  <a href={withBase(href)}>{label}</a>{i === card.links.length - 1 && "."}
+                </>
+              ))}
+            </p>
+            {topic.code
+              .filter((example) => example.after === card.sketch)
+              .map((example) => (
+                <>
+                  <p>{example.title} in Python</p>
+                  <PageCode tabs={[{ label: 'python', lang: 'python', code: example.python }]} />
+                  <p>{example.title} in Rust</p>
+                  <PageCode tabs={[{ label: 'rust', lang: 'rust', code: example.rust }]} />
+                </>
+              ))}
+          </>
+        ))}
+        <details>
+          <summary>Network sketches</summary>
+          {topic.cards.map((card) => {
+            const s = sketches[card.sketch]
+            return (
+              <svg viewBox="0 0 200 106" width="200" role="img" aria-label={card.question}>
+                <Fragment set:html={s.p ?? ''} />
+                {(s.e ?? []).map(([a, b]) => (
+                  <line
+                    x1={s.n[a][0]}
+                    y1={s.n[a][1]}
+                    x2={s.n[b][0]}
+                    y2={s.n[b][1]}
+                    stroke="currentColor"
+                  />
+                ))}
+                {s.n.map(([x, y, tone = 0]) => (
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={s.n.length > 30 ? 2.4 : tone === 2 ? 7 : 5.4}
+                    fill={colors[tone]}
+                  />
+                ))}
+              </svg>
+            )
+          })}
+        </details>
+      </>
+    ))
+  }
+</DocsLayout>

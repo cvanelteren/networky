@@ -1,0 +1,52 @@
+---
+import { graphs, hypergraphs } from '../lib/data'
+import triples from './triples.json'
+
+// Only the club comparison needs every layout. Other networks share one coordinate set.
+const networks = graphs
+  .filter((g) => g.id !== 'hub')
+  .map((g) => {
+    const positions =
+      g.id === 'karate'
+        ? Object.fromEntries(
+            Object.entries(g.positions)
+              .filter(([id]) => id !== 'seed7')
+              .map(([id, coords]) => [
+                id.replace('spectral_layout_2d', 'spectral').replace('_layout', ''),
+                coords,
+              ]),
+          )
+        : { stress_sgd: g.positions.stress_sgd }
+    return {
+      id: g.id,
+      edges: g.edges,
+      positions,
+      groups: g.groups,
+      degree: g.scores[0],
+      ...(g.id === 'karate' ? { betweenness: g.scores[1] } : {}),
+      ...(g.id === 'florence'
+        ? {
+            names: g.labels,
+            scores: {
+              degree: g.scores[0],
+              betweenness: g.scores[1],
+              eigenvector: g.scores[3],
+              pagerank: g.scores[4],
+            },
+          }
+        : {}),
+    }
+  })
+const events = hypergraphs.map((h) => ({
+  id: h.id,
+  positions: { incidence: h.layout.node_positions, events: h.layout.hyperedge_positions },
+  members: h.hyperedges,
+  groups: h.communities.membership,
+  pairs: h.clique_expansion.edges,
+}))
+if (!events.some((h) => h.id === 'planted_triples')) events.push(triples)
+const encode = (data: unknown) => JSON.stringify(data).replaceAll('<', '\\u003c')
+---
+
+<script type="application/json" id="graphs" is:inline set:html={encode(networks)} />
+<script type="application/json" id="events" is:inline set:html={encode(events)} />

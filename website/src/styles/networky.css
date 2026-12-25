@@ -1,0 +1,706 @@
+/* ==========================================================================
+   Networky additions to the Plotato design system.
+
+   Everything in the `networky` cascade layer loses to the unlayered rules in
+   global.css and to scoped component styles, so the Plotato look always wins.
+   ========================================================================== */
+
+:root {
+  /* Short names used by the graph renderer, landing.js and shared components */
+  --serif: var(--font-serif);
+  --sans: var(--font-sans);
+  --mono: var(--font-mono);
+  --display: var(--font-serif);
+  --mist: var(--ink-secondary);
+  --text: var(--ink-secondary);
+  --dim: var(--ink-muted);
+  --muted: var(--ink-muted);
+  --wire: var(--ink-subtle);
+  --paper: var(--bg);
+  --surface: var(--bg-elevated);
+  --frame: var(--bg-subtle);
+  --panel: var(--bg-elevated);
+  --plate: var(--bg-plate);
+  --wash: #183030;
+  --mint: var(--bg-subtle);
+  --sand: var(--bg-subtle);
+  --ice: var(--bg-subtle);
+  --code: var(--bg-code);
+  --glow: var(--stage-2);
+  --shadow: rgba(0, 0, 0, 0.42);
+  --line: var(--border);
+  --faint: var(--border);
+  --strong: var(--border-strong);
+  --soft: var(--accent-soft);
+  --high: var(--accent);
+  --pressed: var(--accent);
+  --radius: var(--radius-md);
+  --pill: var(--radius-pill);
+
+  /* Data colours, as in the plots Plotato draws for its own site */
+  --teal: #5ec2b0;
+  --amber: #ebb04d;
+  --rust: #e87d4b;
+  --coral: #e87d4b;
+  --terracotta: #d95840;
+  --blue: #8ab4f8;
+  --violet: #b98ad6;
+  --rose: #e0829d;
+  --sage: #9ec165;
+  --kw: #f47067;
+  --fn: #dcbdfb;
+  --mod: #f69d50;
+}
+
+.plt-skip {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.4rem 0.75rem;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.plt-skip:focus {
+  top: 0.5rem;
+}
+
+/* Shiki emits colours as --shiki-dark. Blocks with inline colours are untouched. */
+.astro-code[style*="--shiki-dark"],
+.astro-code span[style*="--shiki-dark"] {
+  color: var(--shiki-dark) !important;
+}
+
+/* Snippet components frame their own <pre>. */
+.plt-prose :is(.snippet, .single, .codebox) pre {
+  margin: 0;
+}
+
+/* Pages that wrap each chapter in <section> keep Plotato's h2 dividers and text measure. */
+.plt-prose > section {
+  max-width: 100%;
+}
+
+.plt-prose > section > :is(p, ul, ol, h3) {
+  max-width: var(--measure);
+}
+
+.plt-prose > section:not(:first-child) > h2:first-child {
+  margin-top: 2.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+@layer networky {
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  canvas:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -3px;
+  }
+
+  .icon {
+    display: block;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .row,
+  .tool,
+  .inline {
+    display: flex;
+    align-items: center;
+  }
+
+  .row {
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .inline {
+    gap: 7px;
+    color: var(--accent);
+    font-size: 0.91rem;
+  }
+
+  .tool {
+    justify-content: center;
+    width: 37px;
+    height: 37px;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    color: var(--ink-secondary);
+  }
+
+  .tool:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .wrap {
+    width: min(var(--wrap-max), calc(100% - 80px));
+    margin-inline: auto;
+  }
+
+  .astro-code .syntax-line {
+    display: inline;
+    white-space: inherit;
+  }
+
+  /* Code blocks & Snippets inside .plt-prose aligned to Plotato 4px editorial frames */
+  .plt-prose .single.command {
+    margin: 1.15rem 0 1.4rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 0.7rem 0.75rem 0.7rem 1.15rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg-code);
+  }
+
+  .plt-prose .single.command pre {
+    padding: 0;
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.62;
+    letter-spacing: 0;
+  }
+
+  .plt-prose .single.command button.copy {
+    position: static;
+    width: 34px;
+    height: 34px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--ink-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .plt-prose .single.command button.copy:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .plt-prose .snippet {
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg-code);
+  }
+
+  .plt-prose .snippet pre {
+    padding: 1.05rem 3rem 1.05rem 1.25rem;
+    font-size: 0.82rem;
+    line-height: 1.62;
+    letter-spacing: 0;
+  }
+
+  .plt-prose .snippet button.copy {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    width: 34px;
+    height: 34px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--ink-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .plt-prose .snippet button.copy:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .plt-prose .copy span:not(:empty) {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 4px);
+    background: var(--ink);
+    color: var(--bg);
+    font: 500 0.74rem var(--sans);
+    padding: 2px 7px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  .plt-prose details {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .plt-prose summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0.9rem 0;
+    list-style: none;
+    cursor: pointer;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .plt-prose summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .plt-prose summary svg {
+    color: var(--page-accent);
+    transition: transform 150ms ease;
+  }
+
+  .plt-prose details[open] summary svg {
+    transform: rotate(180deg);
+  }
+
+  .plt-prose details > p {
+    font-size: 0.95rem;
+    color: var(--ink-muted);
+  }
+
+  .mono,
+  .docs .note {
+    font-family: var(--mono);
+  }
+
+  .mono,
+  .docs .note {
+    font-size: 13px;
+    letter-spacing: 0.015em;
+    color: var(--muted);
+  }
+
+  .lead {
+    font-size: 1.07rem;
+    line-height: 1.62;
+    color: var(--ink-muted);
+    max-width: 46rem;
+  }
+
+  .intro {
+    padding: 2.5rem 0 1.75rem;
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  .intro h1 {
+    max-width: 28ch;
+  }
+
+  .line,
+  .choices,
+  .docs .copy,
+  .action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .line {
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .action {
+    display: inline-flex;
+    gap: 8px;
+    font-size: 0.92rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .action:hover .icon,
+  a:hover .arrow {
+    transform: translateX(4px);
+  }
+
+  .arrow {
+    transition: transform 0.18s;
+  }
+
+  .section {
+    border-top: 1px solid var(--line);
+    padding-top: 2rem;
+    margin-top: 3.5rem;
+  }
+
+  .choices {
+    justify-content: flex-start;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .choices button {
+    border-radius: var(--pill);
+    border: 1px solid transparent;
+    padding: 6px 13px;
+    font-weight: 500;
+    font-size: 0.86rem;
+    color: var(--muted);
+  }
+
+  .choices button[aria-pressed='true'] .mono {
+    color: inherit;
+  }
+
+  .choices button:hover {
+    background: var(--wash);
+    color: var(--teal);
+  }
+
+  .choices button[aria-pressed='true'] {
+    background: var(--soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .codebox .choices button[aria-pressed='true'] {
+    background: var(--wash);
+    color: var(--teal);
+    border-color: var(--teal);
+  }
+
+  .codebox {
+    min-width: 0;
+  }
+
+  .codebox .line {
+    margin-bottom: 9px;
+  }
+
+  .snippet {
+    position: relative;
+    background: var(--code);
+    border-radius: 6px;
+  }
+
+  :is(.snippet, .single, .codebox) pre {
+    font: 13.5px/1.65 var(--mono);
+    letter-spacing: -0.01em;
+    padding: 16px 48px 16px 18px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: auto;
+    tab-size: 2;
+  }
+
+  p code {
+    font-size: 0.88em;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  .docs button.copy {
+    position: absolute;
+    right: 9px;
+    top: 10px;
+    width: 36px;
+    height: 36px;
+    background: var(--code);
+    border-radius: 6px;
+    color: var(--muted);
+  }
+
+  .copy .check,
+  .copied .icon.copy {
+    display: none;
+  }
+
+  .copied .check {
+    display: inline;
+    color: var(--accent);
+  }
+
+  .docs .copy span:not(:empty) {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    background: var(--ink);
+    color: var(--paper);
+    font: 13px var(--sans);
+    padding: 3px 8px;
+    white-space: nowrap;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .graph {
+    width: 100%;
+    display: block;
+    overflow: visible;
+  }
+
+  .graph .vertex {
+    transition: opacity 0.15s;
+    stroke: var(--paper);
+    stroke-width: 1.7;
+  }
+
+  .graph .vertex:hover {
+    stroke: var(--ink);
+  }
+
+  .graph text {
+    font: 15px var(--mono);
+    fill: var(--ink);
+    paint-order: stroke;
+    stroke: var(--paper);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+
+  .graph .edge {
+    stroke: var(--muted);
+    stroke-opacity: 0.55;
+    fill: none;
+  }
+
+  .graph .badge {
+    font: bold 14px var(--sans);
+    stroke: none;
+    fill: var(--paper);
+  }
+
+  .article {
+    max-width: 1050px;
+    margin: auto;
+  }
+
+  .article .intro,
+  .reading {
+    max-width: 740px;
+    margin-inline: auto;
+  }
+
+  .reading p {
+    font: clamp(18px, 1.55vw, 21px)/1.56 var(--sans);
+    margin: 16px 0;
+  }
+
+  .reading h2 {
+    margin-top: 46px;
+    font-size: 36px;
+  }
+
+  .reading .action {
+    margin-top: 26px;
+  }
+
+  .reading a:not(.action) {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .plate {
+    border-block: 1px solid var(--line);
+    padding: 20px 0;
+  }
+
+  .caption {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  .astro-code a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Container for sibling subpages that do not use the sticky docs sidebar */
+  .docs {
+    width: min(calc(100% - 3rem), var(--container-max));
+    margin: 0 auto 4rem;
+  }
+
+  :where(.docs) h1 {
+    font-size: clamp(2.15rem, 3.6vw, 2.95rem);
+    letter-spacing: -0.02em;
+    line-height: 1.06;
+    font-weight: 400;
+  }
+
+  .docs h1 em {
+    font-style: normal;
+    color: var(--amber);
+  }
+
+  .docs h4 {
+    font-size: 1.22rem;
+  }
+
+  .docs h3 + .codebox {
+    margin-top: 18px;
+  }
+
+  .docs select,
+  .docs input {
+    font: inherit;
+    color: var(--ink);
+    accent-color: var(--teal);
+  }
+
+  .docs select {
+    background: var(--plate);
+    max-width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--strong);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .docs select:focus-visible,
+  .docs input:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 3px;
+  }
+
+  .docs .choices button {
+    line-height: 1.25;
+  }
+
+  .docs .snippet {
+    background: var(--code);
+    border: 1px solid var(--line);
+  }
+
+  .docs button.copy {
+    background: var(--code);
+  }
+
+  .docs button.copy:hover {
+    color: var(--teal);
+  }
+
+  .docs .pair .pane,
+  .docs .all article {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .docs .all article {
+    padding: 12px;
+  }
+
+  .docs .all .mini,
+  .docs .pair .drawing {
+    border-radius: var(--radius-sm);
+    background: var(--plate);
+    margin-block: 12px;
+  }
+
+  .docs .pane select {
+    font: 400 clamp(18px, 2.1vw, 26px) var(--serif);
+  }
+
+  .docs .all .send button {
+    border-radius: var(--radius-sm);
+    border-color: var(--strong);
+  }
+
+  .docs #play,
+  .docs #swap {
+    border-radius: var(--pill);
+    color: var(--teal);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .docs .ranks > div {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--plate);
+  }
+
+  .docs .reading a:not(.action) {
+    color: var(--teal);
+  }
+
+  @media (max-width: 800px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+
+    .docs {
+      width: calc(100% - 2rem);
+      margin-bottom: 2.75rem;
+    }
+
+    .docs .intro {
+      padding: 1.5rem 0;
+    }
+
+    .docs .choices {
+      gap: 4px;
+    }
+
+    .docs .choices button {
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+
+    .docs .lead {
+      font-size: 1rem;
+    }
+
+    .docs .reading h2 {
+      font-size: 30px;
+    }
+
+    .docs .snippet pre {
+      font-size: 12px;
+      padding: 14px 40px 14px 12px;
+    }
+
+    .docs button.copy {
+      width: 30px;
+      height: 30px;
+      right: 5px;
+    }
+
+    .docs .all article {
+      padding: 8px;
+    }
+
+    .section {
+      margin-top: 2.5rem;
+    }
+  }
+
+  @media (max-width: 365px) {
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  }
+}

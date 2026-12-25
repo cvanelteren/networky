@@ -1,0 +1,283 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import Icon from '../../components/Icon.astro'
+import catalog from '../../data/api_catalog.json'
+
+export function getStaticPaths() {
+  return catalog.symbols.map((entry) => ({ params: { slug: entry.slug }, props: { entry } }))
+}
+
+type Entry = (typeof catalog.symbols)[number]
+const { entry } = Astro.props as { entry: Entry }
+const repository = 'https://github.com/cvanelteren/networky/blob/main/'
+const bySlug = new Map(catalog.symbols.map((e) => [e.slug, e]))
+const pick = (slugs: string[]) => slugs.map((s) => bySlug.get(s)!)
+const label = (e: Entry) => (e.lang === 'rust' ? 'Rust' : 'Python')
+const domain = catalog.domains.find((d) => d.id === entry.domain)!
+const group = `${entry.domain}-${entry.group.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+const pairs = pick(entry.counterparts)
+const cards = [entry, ...pairs.slice(0, 2)]
+const examples = [entry, ...pairs.slice(0, 1)]
+const members = pick(entry.members)
+const related = pick(entry.see_also)
+const aliases = entry.paths.filter((p) => p !== entry.path)
+
+/** Split a signature into plain text and links to the types it names. */
+function linked(e: Entry) {
+  const links = e.type_links as Record<string, string | undefined>
+  return e.signature.split(/(\b[A-Z]\w*\b)/).map((text) => ({ text, slug: links[text] }))
+}
+---
+
+<BaseLayout
+  title={`${entry.symbol} (${label(entry)})`}
+  description={entry.desc.slice(0, 158)}
+  activeNav="api"
+>
+  <article>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/api/">API</a><span aria-hidden="true">/</span>
+      <a href={`/api/?domain=${entry.domain}`}>{domain.title}</a><span aria-hidden="true">/</span>
+      <a href={`/api/#${group}`}>{entry.group}</a><span aria-hidden="true">/</span>
+      <span aria-current="page">{entry.symbol}</span>
+    </nav>
+
+    <div class="head">
+      <p class="mono"><span class:list={['badge', entry.lang]}>{label(entry)}</span> {entry.kind} in {entry.module}</p>
+      <h1>{entry.symbol.split(/(::|\.|_)/).map((part, i) => (i % 2 ? <>{part}<wbr /></> : part))}</h1>
+      <div class="prose" set:html={entry.body_html} />
+      {entry.feature && <p class="tag">Needs the <code>{entry.feature}</code> feature.</p>}
+    </div>
+
+    <section aria-labelledby="signature">
+      <h2 id="signature">Signature</h2>
+      <div class="cards">
+        {cards.map((e, i) => (
+          <div class="card">
+            <div class="line">
+              <span class:list={['badge', e.lang]}>{label(e)}</span>
+              {i > 0 && <a class="action" href={`/api/${e.slug}/`}>{e.symbol}<Icon /></a>}
+            </div>
+            <div class="snippet">
+              <pre><code>{linked(e).map(({ text, slug }) => (slug ? <a href={`/api/${slug}/`}>{text}</a> : text))}</code></pre>
+              <button type="button" class="copy" aria-label={`Copy ${label(e)} signature`}><Icon name="copy" /><Icon name="check" /><span role="status"></span></button>
+            </div>
+          </div>
+        ))}
+      </div>
+      {aliases.length > 0 && <p class="tag">Also available as {aliases.map((a, i) => <>{i > 0 && ', '}<code>{a}</code></>)}.</p>}
+      {entry.implements.length > 0 && <p class="tag">Implements {entry.implements.map((t, i) => <>{i > 0 && ', '}<code>{t}</code></>)}.</p>}
+      {entry.assoc_types.length > 0 && <p class="tag">Associated types: {entry.assoc_types.map((t, i) => <>{i > 0 && ', '}<code>{t}</code></>)}.</p>}
+    </section>
+
+    {entry.params.length > 0 && (
+      <section aria-labelledby="parameters">
+        <h2 id="parameters">Parameters</h2>
+        <table>
+          <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+          <tbody>
+            {entry.params.map((p) => (
+              <tr id={`param-${p.name}`}>
+                <th scope="row"><a href={`#param-${p.name}`}><code>{p.name}</code></a></th>
+                <td><code>{p.type}</code></td>
+                <td><Fragment set:html={p.desc_html} />{p.default && <span class="default">Default <code>{p.default}</code></span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    )}
+
+    {entry.fields.length > 0 && (
+      <section aria-labelledby="fields">
+        <h2 id="fields">{entry.fields_title}</h2>
+        <table>
+          <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+          <tbody>
+            {entry.fields.map((f) => (
+              <tr id={`field-${f.name}`}>
+                <th scope="row"><a href={`#field-${f.name}`}><code>{f.name}</code></a></th>
+                <td>{f.type ? <code>{f.type}</code> : 'Unit variant'}</td>
+                <td>
+                  <Fragment set:html={f.desc_html} />
+                  {f.default && <span class="default">Default <code>{f.default}</code></span>}
+                  {f.inner.some((x) => x.desc_html) && (
+                    <dl>{f.inner.filter((x) => x.desc_html).map((x) => <><dt><code>{x.name}</code></dt><dd set:html={x.desc_html} /></>)}</dl>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    )}
+
+    {entry.returns.type && (
+      <section aria-labelledby="returns">
+        <h2 id="returns">Returns</h2>
+        <table>
+          <thead><tr><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>{entry.returns.type}</code></td>
+              <td>
+                <Fragment set:html={entry.returns.desc_html} />
+                {entry.returns.error && (
+                  <span class="default">
+                    Fails with {entry.returns.error_slug ? <a href={`/api/${entry.returns.error_slug}/`}><code>{entry.returns.error}</code></a> : <code>{entry.returns.error}</code>}
+                  </span>
+                )}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    )}
+
+    <aside class="insight" aria-labelledby="insight">
+      <h2 id="insight">How it works</h2>
+      <p class="formula">{entry.insight.formula}</p>
+      <p>{entry.insight.note}</p>
+      {entry.complexity.length > 0 && <p class="mono">Cost: {entry.complexity.join(', ')}</p>}
+    </aside>
+
+    <section aria-labelledby="example">
+      <h2 id="example">Example</h2>
+      <div class="codebox" data-tabs>
+        <div class="line">
+          <div class="choices" role="group" aria-label="Example language">
+            {examples.map((e, i) => (
+              <button type="button" data-tab={e.lang} aria-pressed={i === 0 ? 'true' : 'false'}>{label(e)}</button>
+            ))}
+          </div>
+        </div>
+        {examples.map((e, i) => (
+          <div data-pane={e.lang} hidden={i > 0}>
+            <div class="snippet">
+              <pre><code>{e.example.code}</code></pre>
+              <button type="button" class="copy" aria-label={`Copy ${label(e)} example`}><Icon name="copy" /><Icon name="check" /><span role="status"></span></button>
+            </div>
+            <p class="mono out">Output</p>
+            <pre class="output"><samp>{e.example.output}</samp></pre>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    {members.length > 0 && (
+      <section aria-labelledby="members">
+        <h2 id="members">Members</h2>
+        <ul class="links">{members.map((m) => <li><a href={`/api/${m.slug}/`}><code>{m.name}</code><span>{m.desc}</span></a></li>)}</ul>
+      </section>
+    )}
+
+    <section aria-labelledby="related">
+      <h2 id="related">See also</h2>
+      <ul class="links">
+        {related.map((r) => <li><a href={`/api/${r.slug}/`}><code>{r.symbol}</code><span>{r.desc}</span></a></li>)}
+      </ul>
+      <p class="guides">{entry.guides.map((g) => <a class="action" href={g.href}>{g.label}<Icon /></a>)}</p>
+    </section>
+
+    <section aria-labelledby="source" class="source">
+      <h2 id="source">Source</h2>
+      <p>
+        <a href={`${repository}${entry.source.file}#L${entry.source.line}-L${entry.source.end_line}`}><code>{entry.source.file}:{entry.source.line}</code></a>
+        {entry.binding && <>, bound in <a href={`${repository}${entry.binding.file}#L${entry.binding.line}`}><code>{entry.binding.file}:{entry.binding.line}</code></a></>}
+      </p>
+    </section>
+  </article>
+</BaseLayout>
+
+<script>
+  for (const box of document.querySelectorAll<HTMLElement>('[data-tabs]')) {
+    const tabs = box.querySelectorAll<HTMLButtonElement>('[data-tab]')
+    for (const tab of tabs)
+      tab.addEventListener('click', () => {
+        for (const t of tabs) t.setAttribute('aria-pressed', String(t === tab))
+        for (const pane of box.querySelectorAll<HTMLElement>('[data-pane]'))
+          pane.hidden = pane.dataset.pane !== tab.dataset.tab
+      })
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>('article button.copy'))
+    button.addEventListener('click', async () => {
+      const code = button.parentElement!.querySelector('code')!
+      const status = button.querySelector('span')!
+      try {
+        await navigator.clipboard.writeText(code.textContent!)
+        button.classList.add('copied')
+        status.textContent = 'Copied'
+      } catch {
+        getSelection()?.selectAllChildren(code)
+        status.textContent = 'Select and copy'
+      }
+      setTimeout(() => {
+        button.classList.remove('copied')
+        status.textContent = ''
+      }, 1700)
+    })
+</script>
+
+<style>
+  [hidden] { display: none !important }
+  article { max-width: 960px; margin-inline: auto }
+  section, .insight { margin-top: 46px }
+  article h2 { font-size: 30px; margin-bottom: 14px }
+  .crumbs { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px 12px; margin: 34px 0 0; font-size: 15px; font-weight: 400; color: var(--muted) }
+  .crumbs a { text-decoration: underline; text-underline-offset: 4px }
+  .crumbs [aria-current] { color: var(--ink); text-decoration: none; overflow-wrap: anywhere }
+  .head { padding-top: 38px; display: grid; gap: 14px }
+  .head h1 { font-size: clamp(34px, 4.4vw, 58px); overflow-wrap: anywhere; text-wrap: wrap }
+  .badge { font: 13px var(--mono); color: var(--rust) }
+  .badge.python { color: var(--blue) }
+  .head .badge { margin-right: 6px }
+  .prose { display: grid; gap: 12px; max-width: 72ch }
+  .prose :global(p:first-child) { font-size: 21px; line-height: 1.45 }
+  .prose :global(h3) { font-size: 22px; margin-top: 8px }
+  .prose :global(ul), .prose :global(ol) { margin: 0; padding-left: 0; list-style: none; color: var(--text); display: grid; gap: 6px }
+  .prose :global(li) { padding-left: 24px; position: relative }
+  .prose :global(li)::before { content: '-'; position: absolute; left: 6px; color: var(--accent) }
+  .prose :global(ol) { counter-reset: step }
+  .prose :global(ol li)::before { counter-increment: step; content: counter(step) '.'; left: 0 }
+  :is(.prose, td) :global(a), .source a { text-decoration: underline; text-underline-offset: 4px }
+  :is(.prose, td, .source, .tag) :global(code) { font-size: 0.85em; color: var(--accent); overflow-wrap: anywhere }
+  .tag { margin-top: 12px; font-size: 16px }
+  .head .tag { margin: 0 }
+  .cards { display: grid; gap: 22px }
+  .card { border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--panel) }
+  .card .line { padding: 9px 16px }
+  .card .action { gap: 8px; font-size: 16px; overflow-wrap: anywhere }
+  .card pre code a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px }
+  .card pre code a:hover { text-decoration-color: currentColor }
+  table { width: 100%; border-collapse: collapse; font-size: 17px; line-height: 1.45 }
+  th, td { text-align: left; vertical-align: top; padding: 12px 20px 12px 0; border-bottom: 1px solid var(--line); font-weight: 400 }
+  thead th { font: 13px var(--mono); color: var(--muted); padding-block: 6px }
+  tbody th { width: 21% }
+  td { color: var(--text) }
+  td:nth-last-child(2) { width: 32% }
+  tr:target { background: var(--sand) }
+  th code { font-size: 15px; color: var(--ink); overflow-wrap: anywhere }
+  .default { display: block; font-size: 15px; color: var(--muted); margin-top: 3px }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 8px 0 0; font-size: 16px }
+  dd { margin: 0 }
+  .insight { background: var(--mint); border-radius: 8px; padding: 26px 30px; display: grid; gap: 10px }
+  .insight h2 { font-size: 23px; margin: 0 }
+  .formula { font: 17px/1.5 var(--mono); color: var(--ink); overflow-wrap: anywhere }
+  .insight .mono { color: var(--text) }
+  .out { padding: 14px 18px 0 }
+  .output { padding-block: 6px 14px; color: var(--ink) }
+  .output samp { font: inherit }
+  .links { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line) }
+  .links a { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 20px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line) }
+  .links code { font-size: 14px; color: var(--accent); overflow-wrap: anywhere }
+  .links span { font-size: 16px; line-height: 1.4; color: var(--text) }
+  .guides { display: flex; flex-wrap: wrap; gap: 12px 34px; margin-top: 22px }
+  @media (max-width: 640px) {
+    section, .insight { margin-top: 36px }
+    .insight { padding: 20px }
+    thead { display: none }
+    tbody tr { display: grid; gap: 3px; padding: 12px 0; border-bottom: 1px solid var(--line) }
+    tbody :is(th, td), td:nth-last-child(2) { display: block; width: auto; padding: 0; border: 0 }
+    .links a { grid-template-columns: minmax(0, 1fr); gap: 2px }
+  }
+</style>

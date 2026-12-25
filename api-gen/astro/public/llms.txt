@@ -1,0 +1,756 @@
+# networky
+
+> networky is a Rust library for graph analysis with a Python API. It covers undirected, directed, flow and higher-order networks: centrality, communities, matchings, cuts, curvature, hypergraphs, 2D and 3D layouts, and file I/O. Seeded algorithms return the same result for the same seed.
+
+## Packages
+
+- `networky-rs` (Rust, imported as `networky`): Compact, deterministic graph analysis: CSR networks, centralities, Leiden communities, flows and matchings.
+- `networky-io` (Rust, imported as `networky_io`): Graph reading and writing for networky across 11 formats, without external parser crates.
+- `networky-layout` (Rust, imported as `networky_layout`): Deterministic 2D and 3D graph layout algorithms and layout quality metrics for networky.
+- `networky-hyper` (Rust, imported as `networky_hyper`): Compact, deterministic hypergraphs and higher-order network algorithms for networky.
+- Python modules: `networky.generators`, `networky.hyper`, `networky.io`, `networky.layout`.
+
+## Conventions
+
+- Node IDs are zero-based integers. Node scores follow node ID order.
+- Edge scores follow `endpoints()` in Rust and the `edges` property in Python.
+- In Rust, weights enter through a closure such as `|edge| edge.minutes`. Distances are positive integers and strengths are non-negative floats.
+- Rust centralities exist as free functions and as methods of the `Centrality` and `DiCentrality` traits.
+- The structure of a graph is fixed once built. In Rust, use a builder or `edit()` to change it. In Python, create a new object.
+
+## Documentation
+
+- [API reference](/api/): 896 symbols, 726 Rust and 170 Python, each with a signature, parameters and an executed example.
+- [Layouts](/layouts/): the layout algorithms side by side.
+- [Insights](/insights/): what the measures mean and when they disagree.
+
+## Core graphs and types
+
+### Networks
+
+- [networky::Neighbor](/api/rust-networky-neighbor/) (Rust): A neighbour and the shared edge joining the two endpoints.
+- [networky::Network](/api/rust-networky-network/) (Rust): Undirected simple network with typed node and edge data, stored as compressed sparse rows.
+- [networky::NetworkError](/api/rust-networky-networkerror/) (Rust): Errors when building a network or using its adjacency matrix.
+- [networky.Network](/api/python-network/) (Python): Undirected simple network with optional edge weights and node labels.
+- [networky.__version__](/api/python-__version__/) (Python): Version of the installed package.
+- [networky.from_networkx](/api/python-from_networkx/) (Python): Convert a NetworkX graph.
+- [networky.to_networkx](/api/python-to_networkx/) (Python): Convert to a NetworkX graph.
+- [networky.Network.node_count](/api/python-network-node_count/) (Python): Number of nodes.
+- [networky.Network.edge_count](/api/python-network-edge_count/) (Python): Number of edges.
+- [networky.Network.edges](/api/python-network-edges/) (Python): Edges as an (m, 2) array with u < v in each row.
+- [networky.Network.weights](/api/python-network-weights/) (Python): Edge weights, or None for an unweighted network.
+- [networky.Network.labels](/api/python-network-labels/) (Python): Node labels, or None for an unlabelled network.
+- [networky.Network.neighbors](/api/python-network-neighbors/) (Python): Neighbours of one node in ascending order.
+- [networky.Network.has_edge](/api/python-network-has_edge/) (Python): Whether an edge joins u and v.
+- [networky.Network.with_edge_weights](/api/python-network-with_edge_weights/) (Python): Copy with other edge weights, or without weights.
+
+### Directed networks
+
+- [networky::DiNetwork](/api/rust-networky-dinetwork/) (Rust): Simple directed network stored in dual compressed sparse rows (outgoing and incoming).
+- [networky.DiNetwork](/api/python-dinetwork/) (Python): Directed simple network with optional arc weights and node labels.
+- [networky.DiNetwork.node_count](/api/python-dinetwork-node_count/) (Python): Number of nodes.
+- [networky.DiNetwork.edge_count](/api/python-dinetwork-edge_count/) (Python): Number of arcs.
+- [networky.DiNetwork.edges](/api/python-dinetwork-edges/) (Python): Arcs as an (m, 2) array of source and target.
+- [networky.DiNetwork.weights](/api/python-dinetwork-weights/) (Python): Arc weights, or None for an unweighted network.
+- [networky.DiNetwork.labels](/api/python-dinetwork-labels/) (Python): Node labels, or None for an unlabelled network.
+- [networky.DiNetwork.successors](/api/python-dinetwork-successors/) (Python): Targets of the arcs leaving one node.
+- [networky.DiNetwork.predecessors](/api/python-dinetwork-predecessors/) (Python): Sources of the arcs entering one node.
+- [networky.DiNetwork.has_edge](/api/python-dinetwork-has_edge/) (Python): Whether an arc runs from u to v.
+- [networky.DiNetwork.to_undirected](/api/python-dinetwork-to_undirected/) (Python): Undirected projection.
+- [networky.DiNetwork.is_dag](/api/python-dinetwork-is_dag/) (Python): Whether the network has no directed cycle.
+- [networky.DiNetwork.topological_sort](/api/python-dinetwork-topological_sort/) (Python): Nodes in topological order, or None if there is a cycle.
+- [networky.DiNetwork.strongly_connected_components](/api/python-dinetwork-strongly_connected_components/) (Python): Groups of nodes that can all reach each other along the arcs.
+- [networky.DiNetwork.weakly_connected_components](/api/python-dinetwork-weakly_connected_components/) (Python): Connected components when the direction of the arcs is ignored.
+
+### Generators
+
+- [networky::Limits](/api/rust-networky-limits/) (Rust): Resource bounds enforced by generate_with_limits before allocation or work.
+- [networky::DiGenerator](/api/rust-networky-digenerator/) (Rust): Built-in deterministic directed simple-graph generators for generate_directed.
+- [networky::Generator](/api/rust-networky-generator/) (Rust): Built-in undirected simple-graph generators for generate and generate_with_limits.
+- [networky::directed::generate_directed](/api/rust-networky-generate_directed/) (Rust): Generate a deterministic simple DiNetwork using Limits::default.
+- [networky::generate](/api/rust-networky-generate/) (Rust): Generate a deterministic simple undirected Network using Limits::default (1_000_000 nodes, 5_000_000 edges, 50_000_000 pair checks for Generator::Random).
+- [networky::generate_with_limits](/api/rust-networky-generate_with_limits/) (Rust): Generate a deterministic simple undirected Network subject to explicit Limits.
+- [networky::erdos_renyi](/api/rust-networky-erdos_renyi/) (Rust): Erdos-Renyi G(n, p): every pair is linked independently with probability p.
+- [networky::stochastic_block_model](/api/rust-networky-stochastic_block_model/) (Rust): Planted-partition stochastic block model.
+- [networky::barabasi_albert](/api/rust-networky-barabasi_albert/) (Rust): Barabasi-Albert preferential attachment with links edges per new node.
+- [networky::watts_strogatz](/api/rust-networky-watts_strogatz/) (Rust): Watts-Strogatz small world: a ring lattice whose edges are rewired with probability p.
+- [networky.barabasi_albert](/api/python-generators-barabasi_albert/) (Python): Barabasi-Albert preferential attachment with links edges per new node.
+- [networky.erdos_renyi](/api/python-generators-erdos_renyi/) (Python): Erdos-Renyi network: each pair is linked with probability p.
+- [networky.stochastic_block_model](/api/python-generators-stochastic_block_model/) (Python): Planted blocks with link probability p_in inside and p_out between them.
+- [networky.watts_strogatz](/api/python-generators-watts_strogatz/) (Python): Watts-Strogatz small world: a ring where each node has degree neighbours and each edge is rewired with probability p.
+- [networky.generators.binary_tree](/api/python-generators-binary_tree/) (Python): Binary tree in heap order, rooted at node 0.
+- [networky.generators.complete_graph](/api/python-generators-complete_graph/) (Python): Every pair of nodes linked.
+- [networky.generators.directed_scale_free](/api/python-generators-directed_scale_free/) (Python): Directed scale-free network (Bollobas et al. 2003).
+- [networky.generators.layered_dag](/api/python-generators-layered_dag/) (Python): Directed acyclic network with arcs between consecutive layers.
+- [networky.generators.random_dag](/api/python-generators-random_dag/) (Python): Directed acyclic network where each arc u -> v with u < v has probability p.
+- [networky.generators.ring_lattice](/api/python-generators-ring_lattice/) (Python): Ring where each node links to its degree nearest neighbours.
+- [networky.generators.square_lattice](/api/python-generators-square_lattice/) (Python): Square grid with ceil(sqrt(node_count)) columns.
+- [networky.generators.star_graph](/api/python-generators-star_graph/) (Python): Star with node 0 at the centre.
+
+### Datasets
+
+- [networky::datasets::karate_club](/api/rust-networky-karate_club/) (Rust): Zachary's karate club (34 members, 78 ties), unweighted.
+- [networky::datasets::karate_club_factions](/api/rust-networky-karate_club_factions/) (Rust): Faction joined by each karate club member after the split.
+- [networky::datasets::florentine_families](/api/rust-networky-florentine_families/) (Rust): Marriage ties among 15 Renaissance Florentine families (20 ties).
+- [networky.florentine_families](/api/python-generators-florentine_families/) (Python): Marriage ties among 15 Renaissance Florentine families, labelled by name.
+- [networky.karate_club](/api/python-generators-karate_club/) (Python): Zachary's karate club: 34 members and 78 ties.
+- [networky.generators.karate_club_factions](/api/python-generators-karate_club_factions/) (Python): Faction of each karate club member after the split, 0 or 1.
+
+### Builders
+
+- [networky::NetworkBuilder](/api/rust-networky-networkbuilder/) (Rust): Editable input to a network.
+- [networky::DiNetworkBuilder](/api/rust-networky-dinetworkbuilder/) (Rust): Editable input to a DiNetwork.
+
+### Rewiring
+
+- [networky::EdgeRewirer](/api/rust-networky-edgerewirer/) (Rust): Fast batch simple-graph edge editor & rewirer backed by the shared open-addressed EdgeSet.
+
+## Centrality and metrics
+
+### Traits
+
+- [networky::Centrality](/api/rust-networky-centrality/) (Rust): Import this trait to call centralities directly on a network.
+- [networky::ParallelCentrality](/api/rust-networky-parallelcentrality/) (Rust): Parallel unweighted sampled-source betweenness for networks with Sync payloads.
+- [networky::DiCentrality](/api/rust-networky-dicentrality/) (Rust): Ergonomic centrality methods for DiNetwork.
+
+### Degree and local measures
+
+- [networky::CentralityError](/api/rust-networky-centralityerror/) (Rust): Reasons a centrality calculation can fail.
+- [networky::laplacian](/api/rust-networky-laplacian/) (Rust): Normalized Laplacian centrality on an unweighted simple undirected graph.
+- [networky::laplacian_by](/api/rust-networky-laplacian_by/) (Rust): Normalized weighted Laplacian centrality using explicit non-negative edge strengths.
+- [networky::voterank](/api/rust-networky-voterank/) (Rust): Select up to limit influential seed nodes using VoteRank (NetworkX 3.5 parity).
+- [networky::dispersion](/api/rust-networky-dispersion/) (Rust): Normalized Backstrom–Kleinberg dispersion from ego u to v (NetworkX 3.5 defaults.
+- [networky::dispersions](/api/rust-networky-dispersions/) (Rust): Normalized dispersion [u -> v, v -> u] for every canonical undirected edge (u, v).
+- [networky::degree](/api/rust-networky-degree/) (Rust): Number of incident edges, including zero for isolated nodes.
+- [networky::degree_centrality](/api/rust-networky-degree_centrality/) (Rust): Degree divided by the number of possible neighbours.
+- [networky::strength_by](/api/rust-networky-strength_by/) (Rust): Sum of incident strengths.
+- [networky::rank](/api/rust-networky-rank/) (Rust): Return node IDs from highest to lowest score.
+- [networky.Network.degree](/api/python-network-degree/) (Python): Number of neighbours of each node.
+- [networky.Network.degree_centrality](/api/python-network-degree_centrality/) (Python): Degree divided by the number of possible neighbours.
+- [networky.Network.strength](/api/python-network-strength/) (Python): Sum of incident edge weights.
+- [networky.Network.laplacian](/api/python-network-laplacian/) (Python): Relative drop in Laplacian energy when each node is removed.
+- [networky.Network.voterank](/api/python-network-voterank/) (Python): Up to limit seed nodes chosen by VoteRank, best first.
+
+### Distance
+
+- [networky::ClosenessIndex](/api/rust-networky-closenessindex/) (Rust): A closeness baseline tied to its source network.
+- [networky::closeness](/api/rust-networky-closeness/) (Rust): Reciprocal mean hop distance among reachable peers, multiplied by the fraction reachable (Wasserman–Faust).
+- [networky::harmonic_hops](/api/rust-networky-harmonic_hops/) (Rust): Raw sum of reciprocal hop distances to reachable peers.
+- [networky::closeness_by_distance](/api/rust-networky-closeness_by_distance/) (Rust): Closeness with positive integer path lengths.
+- [networky::harmonic_by_distance](/api/rust-networky-harmonic_by_distance/) (Rust): Raw harmonic centrality with positive integer path lengths.
+- [networky::closeness_index](/api/rust-networky-closeness_index/) (Rust): Prepare scores once for multiple independent single-edge counterfactuals.
+- [networky.Network.closeness](/api/python-network-closeness/) (Python): Closeness with the Wasserman-Faust correction.
+- [networky.Network.harmonic](/api/python-network-harmonic/) (Python): Sum of inverse distances to all other nodes.
+
+### Betweenness and paths
+
+- [networky::KadabraOptions](/api/rust-networky-kadabraoptions/) (Rust): Configuration for betweenness_kadabra_with.
+- [networky::KadabraResult](/api/rust-networky-kadabraresult/) (Rust): Output of KADABRA adaptive-precision betweenness approximation.
+- [networky::BetweennessOptions](/api/rust-networky-betweennessoptions/) (Rust): Which paths count towards a node's score.
+- [networky::Pairs](/api/rust-networky-pairs/) (Rust): Scores for paths from a set of sources to a set of targets.
+- [networky::PathScores](/api/rust-networky-pathscores/) (Rust): Four results sharing one shortest-path traversal per source.
+- [networky::betweenness_kadabra](/api/rust-networky-betweenness_kadabra/) (Rust): Approximate normalized node betweenness with (epsilon, delta) accuracy guarantee using KADABRA balanced bidirectional BFS and adaptive stopping.
+- [networky::betweenness_kadabra_with](/api/rust-networky-betweenness_kadabra_with/) (Rust): Approximate normalized node betweenness with explicit KadabraOptions.
+- [networky::betweenness_sampled_parallel](/api/rust-networky-betweenness_sampled_parallel/) (Rust): Estimate normalized interior-node betweenness from distinct source IDs using bounded parallel traversal scratch.
+- [networky::betweenness_hops](/api/rust-networky-betweenness_hops/) (Rust): Normalized Brandes betweenness using hop counts and excluding path endpoints.
+- [networky::betweenness_with](/api/rust-networky-betweenness_with/) (Rust): Node betweenness with explicit normalization and endpoint policy.
+- [networky::betweenness_by_distance](/api/rust-networky-betweenness_by_distance/) (Rust): Normalized node betweenness with positive integer costs.
+- [networky::betweenness_by_distance_with](/api/rust-networky-betweenness_by_distance_with/) (Rust): Weighted node betweenness with an explicit endpoint and normalization policy.
+- [networky::edge_betweenness_hops](/api/rust-networky-edge_betweenness_hops/) (Rust): Fraction of shortest paths crossing each edge, normalized by all unordered node pairs.
+- [networky::edge_betweenness_by_distance](/api/rust-networky-edge_betweenness_by_distance/) (Rust): Edge betweenness with positive integer path lengths.
+- [networky::betweenness_subset](/api/rust-networky-betweenness_subset/) (Rust): Betweenness of interior nodes on paths between two node sets.
+- [networky::edge_betweenness_subset](/api/rust-networky-edge_betweenness_subset/) (Rust): Edge betweenness between two node sets, using the NetworkX 3.5 subset rule.
+- [networky::betweenness_subset_by_distance](/api/rust-networky-betweenness_subset_by_distance/) (Rust): Node betweenness between two node sets with positive integer path lengths.
+- [networky::edge_betweenness_subset_by_distance](/api/rust-networky-edge_betweenness_subset_by_distance/) (Rust): Edge betweenness between two node sets with positive integer path lengths.
+- [networky::betweenness_sampled](/api/rust-networky-betweenness_sampled/) (Rust): Estimate normalized interior-node betweenness from distinct source IDs.
+- [networky::betweenness_sampled_by_distance](/api/rust-networky-betweenness_sampled_by_distance/) (Rust): Sampled node betweenness with positive integer path lengths.
+- [networky::percolation](/api/rust-networky-percolation/) (Rust): Percolation centrality with one nonnegative state per node, indexed by ID.
+- [networky::percolation_by_distance](/api/rust-networky-percolation_by_distance/) (Rust): Percolation centrality using positive integer path lengths.
+- [networky::load_hops](/api/rust-networky-load_hops/) (Rust): Normalized Newman load, splitting credit equally among predecessors.
+- [networky::load_by_distance](/api/rust-networky-load_by_distance/) (Rust): Normalized load on minimum-cost paths.
+- [networky::edge_load](/api/rust-networky-edge_load/) (Rust): Unnormalized Newman edge load.
+- [networky::path_scores](/api/rust-networky-path_scores/) (Rust): Compute closeness, harmonic and both betweenness measures in one pass.
+- [networky::path_scores_by_distance](/api/rust-networky-path_scores_by_distance/) (Rust): Compute four path scores using a single interpretation of edge length.
+- [networky.Network.betweenness](/api/python-network-betweenness/) (Python): Exact shortest-path betweenness.
+- [networky.Network.betweenness_approx](/api/python-network-betweenness_approx/) (Python): Sampled betweenness (KADABRA) within epsilon of the exact normalized score with probability at least 1 - delta.
+- [networky.Network.edge_betweenness](/api/python-network-edge_betweenness/) (Python): Normalized shortest-path betweenness of each edge.
+- [networky.Network.load](/api/python-network-load/) (Python): Newman load centrality.
+
+### Spectral
+
+- [networky::NonBacktrackingResult](/api/rust-networky-nonbacktrackingresult/) (Rust): Converged non-backtracking centrality vector, Hashimoto spectral radius, and solver convergence metadata.
+- [networky::PowerResult](/api/rust-networky-powerresult/) (Rust): A converged vector, its iteration count and the last L1 change.
+- [networky::Spectral](/api/rust-networky-spectral-struct/) (Rust): Reusable, independent snapshot of the unweighted topology.
+- [networky::eigenvector](/api/rust-networky-eigenvector/) (Rust): Dominant eigenvector centrality with NetworkX 3.5 defaults (max_iter = 100, tol = 1e-6).
+- [networky::eigenvector_with](/api/rust-networky-eigenvector_with/) (Rust): Unweighted eigenvector centrality with explicit iteration budget and per-node tolerance.
+- [networky::eigenvector_by](/api/rust-networky-eigenvector_by/) (Rust): Weighted eigenvector centrality using explicit non-negative edge strengths.
+- [networky::katz](/api/rust-networky-katz/) (Rust): Katz centrality with NetworkX 3.5 defaults (alpha = 0.1, beta = 1.0, max_iter = 1000, tol = 1e-6, unit L2 normalized).
+- [networky::katz_by](/api/rust-networky-katz_by/) (Rust): Weighted Katz centrality using explicit non-negative edge strengths.
+- [networky::pagerank](/api/rust-networky-pagerank/) (Rust): PageRank with NetworkX 3.5 defaults (alpha = 0.85, max_iter = 100, tol = 1e-6).
+- [networky::pagerank_with](/api/rust-networky-pagerank_with/) (Rust): Unweighted PageRank with explicit damping and convergence settings.
+- [networky::pagerank_by](/api/rust-networky-pagerank_by/) (Rust): Weighted PageRank using explicit non-negative edge strengths.
+- [networky::nonbacktracking](/api/rust-networky-nonbacktracking/) (Rust): Non-backtracking (Hashimoto) centrality with defaults (max_iter = 500, tol = 1e-8).
+- [networky::nonbacktracking_with](/api/rust-networky-nonbacktracking_with/) (Rust): Non-backtracking (Hashimoto) centrality with explicit iteration budget and per-half-edge L1 convergence tolerance.
+- [networky::spectral](/api/rust-networky-spectral/) (Rust): Prepare repeated unweighted PageRank, eigenvector or Katz calculations.
+- [networky.Network.eigenvector](/api/python-network-eigenvector/) (Python): Eigenvector centrality with unit Euclidean norm.
+- [networky.Network.pagerank](/api/python-network-pagerank/) (Python): PageRank with damping alpha.
+- [networky.Network.katz](/api/python-network-katz/) (Python): Katz centrality with unit Euclidean norm.
+- [networky.Network.nonbacktracking](/api/python-network-nonbacktracking/) (Python): Hashimoto non-backtracking centrality.
+
+### Electrical flow
+
+- [networky::CurrentFlow](/api/rust-networky-currentflow/) (Rust): Electrical network with the final node held at zero potential.
+- [networky::MAX_FLOW_NODES](/api/rust-networky-max_flow_nodes/) (Rust): Dense factorization uses quadratic memory and up to cubic work.
+- [networky::current_flow](/api/rust-networky-current_flow/) (Rust): Reusable current-flow calculations with unit conductance.
+- [networky::current_flow_by](/api/rust-networky-current_flow_by/) (Rust): Edge strengths are conductances, so increasing one lowers resistance.
+- [networky::current_flow_closeness](/api/rust-networky-current_flow_closeness/) (Rust): Reciprocal sum of effective resistances.
+- [networky::current_flow_betweenness](/api/rust-networky-current_flow_betweenness/) (Rust): Normalized current-flow betweenness, excluding endpoints.
+- [networky::edge_current_flow_betweenness](/api/rust-networky-edge_current_flow_betweenness/) (Rust): Current-flow betweenness for each edge in canonical order.
+- [networky::second_order](/api/rust-networky-second_order/) (Rust): Standard deviation of the balanced random walk's return time.
+- [networky::information](/api/rust-networky-information/) (Rust): Another name for current_flow_closeness.
+- [networky.Network.current_flow_closeness](/api/python-network-current_flow_closeness/) (Python): Current-flow (information) closeness.
+- [networky.Network.current_flow_betweenness](/api/python-network-current_flow_betweenness/) (Python): Current-flow betweenness.
+
+### Walks
+
+- [networky::subgraph](/api/rust-networky-subgraph/) (Rust): Subgraph centrality (exp(A))_ii on an unweighted simple undirected graph.
+- [networky::estrada_index](/api/rust-networky-estrada_index/) (Rust): Estrada index sum_i (exp(A))_ii on an unweighted simple undirected graph.
+- [networky::communicability_betweenness](/api/rust-networky-communicability_betweenness/) (Rust): Communicability betweenness centrality on a connected unweighted simple undirected graph.
+- [networky.Network.subgraph](/api/python-network-subgraph/) (Python): Subgraph centrality.
+
+### Groups and reach
+
+- [networky::ProminentGroup](/api/rust-networky-prominentgroup/) (Rust): A group maximizing normalized group betweenness.
+- [networky::group_degree](/api/rust-networky-group_degree/) (Rust): Fraction of non-members with a direct neighbour in the group.
+- [networky::group_closeness](/api/rust-networky-group_closeness/) (Rust): Group closeness using minimum hop distance to any member.
+- [networky::group_closeness_by_distance](/api/rust-networky-group_closeness_by_distance/) (Rust): Group closeness with positive integer path lengths.
+- [networky::group_betweenness](/api/rust-networky-group_betweenness/) (Rust): Average fraction of shortest paths between non-members visiting the group.
+- [networky::group_betweenness_by_distance](/api/rust-networky-group_betweenness_by_distance/) (Rust): Group betweenness on paths of minimum total positive integer length.
+- [networky::prominent_group](/api/rust-networky-prominent_group/) (Rust): Exact search for the best group of size nodes.
+- [networky::local_reaching](/api/rust-networky-local_reaching/) (Rust): Unweighted local reaching centrality for every node ID in g.
+- [networky::global_reaching](/api/rust-networky-global_reaching/) (Rust): Unweighted global reaching centrality of g (NetworkX 3.5 parity).
+- [networky::local_reaching_by](/api/rust-networky-local_reaching_by/) (Rust): Weighted local reaching centrality for every node ID using strictly positive edge strengths.
+- [networky::global_reaching_by](/api/rust-networky-global_reaching_by/) (Rust): Weighted global reaching centrality of g using strictly positive edge strengths.
+- [networky.Network.local_reaching](/api/python-network-local_reaching/) (Python): Share of the network each node can reach, weighted by distance.
+
+### Influence and dismantling
+
+- [networky::DismantlingCurve](/api/rust-networky-dismantlingcurve/) (Rust): Largest connected component (LCC) trajectory and Schneider robustness R-index along a node-removal order.
+- [networky::collective_influence](/api/rust-networky-collective_influence/) (Rust): Collective Influence CI_l(i) at ball radius radius >= 1 (Morone & Makse, *Nature* 2015).
+- [networky::collective_influence_dismantle](/api/rust-networky-collective_influence_dismantle/) (Rust): Greedy adaptive Collective Influence dismantling order (Morone & Makse, *Nature* 2015).
+- [networky::dismantling_curve](/api/rust-networky-dismantling_curve/) (Rust): Exact LCC dismantling curve and Schneider robustness R-index along removal_order.
+- [networky.Network.collective_influence](/api/python-network-collective_influence/) (Python): Morone-Makse collective influence at the given radius.
+
+### Curvature
+
+- [networky::forman_ricci](/api/rust-networky-forman_ricci/) (Rust): Unweighted Forman–Ricci curvature per canonical edge (u, v).
+- [networky::forman_ricci_augmented](/api/rust-networky-forman_ricci_augmented/) (Rust): Augmented Forman–Ricci curvature including 2-simplices (triangles) per canonical edge (u, v).
+- [networky::forman_ricci_node](/api/rust-networky-forman_ricci_node/) (Rust): Mean incident Forman–Ricci curvature per node (0.0 for isolated nodes).
+- [networky::forman_ricci_augmented_node](/api/rust-networky-forman_ricci_augmented_node/) (Rust): Mean incident augmented Forman–Ricci curvature per node (0.0 for isolated nodes).
+- [networky::ollivier_ricci](/api/rust-networky-ollivier_ricci/) (Rust): Exact Ollivier–Ricci curvature per canonical edge (u, v) for laziness alpha in [0, 1].
+- [networky::ollivier_ricci_node](/api/rust-networky-ollivier_ricci_node/) (Rust): Mean incident Ollivier–Ricci curvature per node (0.0 for isolated nodes).
+- [networky.Network.forman_ricci](/api/python-network-forman_ricci/) (Python): Forman-Ricci curvature of each edge, optionally counting triangles.
+- [networky.Network.ollivier_ricci](/api/python-network-ollivier_ricci/) (Python): Ollivier-Ricci curvature of each edge with idleness alpha.
+
+### Social structure
+
+- [networky::bonacich_power](/api/rust-networky-bonacich_power/) (Rust): Signed Bonacich power centrality (Bonacich 1987, matching igraph::power_centrality).
+- [networky::effective_size](/api/rust-networky-effective_size/) (Rust): Burt's effective size on an unweighted simple undirected network (Burt 1992 / Borgatti 1997).
+- [networky::effective_size_by](/api/rust-networky-effective_size_by/) (Rust): Weighted Burt's effective size using explicit non-negative edge strengths.
+- [networky::constraint](/api/rust-networky-constraint/) (Rust): Burt's dyadic network constraint on an unweighted simple undirected network (Burt 1992).
+- [networky::constraint_by](/api/rust-networky-constraint_by/) (Rust): Weighted Burt's dyadic network constraint using explicit non-negative edge strengths.
+- [networky.Network.effective_size](/api/python-network-effective_size/) (Python): Burt's effective size of each ego network.
+- [networky.Network.constraint](/api/python-network-constraint/) (Python): Burt's constraint of each ego network.
+
+### Directed measures
+
+- [networky::directed::HitsScores](/api/rust-networky-hitsscores/) (Rust): L1-normalized hub and authority scores returned by hits and hits_by.
+- [networky::TrophicError](/api/rust-networky-trophicerror/) (Rust): Errors returned by trophic structure calculations.
+- [networky::directed::directed_betweenness_hops](/api/rust-networky-directed_betweenness_hops/) (Rust): Normalized directed node betweenness centrality (hop count), matching NetworkX 3.5 nx.betweenness_centrality(DG, normalized=True) (1 / ((n - 1)(n - 2))).
+- [networky::directed::directed_betweenness_by_distance](/api/rust-networky-directed_betweenness_by_distance/) (Rust): Normalized directed node betweenness centrality with positive integer edge distances, matching NetworkX 3.5 nx.betweenness_centrality(DG, weight=..., normalized=True).
+- [networky::directed::directed_edge_betweenness_hops](/api/rust-networky-directed_edge_betweenness_hops/) (Rust): Normalized directed edge betweenness centrality (hop count) in canonical DiNetwork::endpoints order, matching NetworkX 3.5 nx.edge_betweenness_centrality(DG, normalized=True) (1 / (n * (n - 1))).
+- [networky::directed::directed_edge_betweenness_by_distance](/api/rust-networky-directed_edge_betweenness_by_distance/) (Rust): Normalized directed edge betweenness centrality with positive integer edge distances, matching NetworkX 3.5 nx.edge_betweenness_centrality(DG, weight=..., normalized=True).
+- [networky::directed::directed_closeness](/api/rust-networky-directed_closeness/) (Rust): Directed closeness centrality using inward shortest-path distances (d(u, v) into v) with Wasserman–Faust scaling, matching NetworkX 3.5 default nx.closeness_centrality(DG).
+- [networky::directed::directed_closeness_outward](/api/rust-networky-directed_closeness_outward/) (Rust): Directed closeness centrality using outward shortest-path distances (d(u, v) from u) with Wasserman–Faust scaling, matching NetworkX 3.5 nx.closeness_centrality(DG.reverse()).
+- [networky::directed::directed_harmonic_hops](/api/rust-networky-directed_harmonic_hops/) (Rust): Directed harmonic centrality using inward shortest-path distances (sum_{v != u} 1 / d(v, u)), matching NetworkX 3.5 nx.harmonic_centrality(DG).
+- [networky::directed::directed_harmonic_outward_hops](/api/rust-networky-directed_harmonic_outward_hops/) (Rust): Directed harmonic centrality using outward shortest-path distances (sum_{v != u} 1 / d(u, v)), matching NetworkX 3.5 nx.harmonic_centrality(DG.reverse()).
+- [networky::directed::in_degree](/api/rust-networky-in_degree/) (Rust): In-degree of every node in node-ID order.
+- [networky::directed::out_degree](/api/rust-networky-out_degree/) (Rust): Out-degree of every node in node-ID order.
+- [networky::directed::in_degree_centrality](/api/rust-networky-in_degree_centrality/) (Rust): In-degree centrality (in_deg / (n - 1)), matching NetworkX 3.5 (nx.in_degree_centrality, where a singleton scores 1.0).
+- [networky::directed::out_degree_centrality](/api/rust-networky-out_degree_centrality/) (Rust): Out-degree centrality (out_deg / (n - 1)), matching NetworkX 3.5 (nx.out_degree_centrality, where a singleton scores 1.0).
+- [networky::directed::in_strength_by](/api/rust-networky-in_strength_by/) (Rust): Sum of incoming edge weights per node.
+- [networky::directed::out_strength_by](/api/rust-networky-out_strength_by/) (Rust): Sum of outgoing edge weights per node.
+- [networky::directed::group_in_degree_centrality](/api/rust-networky-group_in_degree_centrality/) (Rust): Fraction of non-group nodes with at least one directed edge INTO group, matching NetworkX 3.5 nx.group_in_degree_centrality.
+- [networky::directed::group_out_degree_centrality](/api/rust-networky-group_out_degree_centrality/) (Rust): Fraction of non-group nodes with at least one directed edge FROM group, matching NetworkX 3.5 nx.group_out_degree_centrality.
+- [networky::directed::directed_pagerank](/api/rust-networky-directed_pagerank/) (Rust): Directed PageRank matching NetworkX 3.5 nx.pagerank with uniform personalization and exact dangling-node mass redistribution.
+- [networky::directed::directed_pagerank_by](/api/rust-networky-directed_pagerank_by/) (Rust): Weighted directed PageRank matching NetworkX 3.5 nx.pagerank(..., weight=...).
+- [networky::directed::hits](/api/rust-networky-hits/) (Rust): Unweighted HITS (Hubs and Authorities) with L1 normalization matching NetworkX 3.5 nx.hits(..., normalized=True).
+- [networky::directed::hits_by](/api/rust-networky-hits_by/) (Rust): Weighted HITS (Hubs and Authorities) with L1 normalization matching NetworkX 3.5 nx.hits(..., normalized=True) on weighted graphs.
+- [networky::directed::directed_katz](/api/rust-networky-directed_katz/) (Rust): Directed Katz centrality (in-edge aggregation, unit L2 normalized), matching NetworkX 3.5 nx.katz_centrality.
+- [networky::directed::directed_katz_by](/api/rust-networky-directed_katz_by/) (Rust): Weighted directed Katz centrality matching NetworkX 3.5 nx.katz_centrality(..., weight=...).
+- [networky::directed::directed_eigenvector](/api/rust-networky-directed_eigenvector/) (Rust): Directed left-eigenvector centrality ((A^T + I) power iteration over in-edges, unit L2 normalized), matching NetworkX 3.5 nx.eigenvector_centrality.
+- [networky::directed::directed_eigenvector_by](/api/rust-networky-directed_eigenvector_by/) (Rust): Weighted directed left-eigenvector centrality matching NetworkX 3.5 nx.eigenvector_centrality(..., weight=...).
+- [networky::directed::trophic_levels](/api/rust-networky-trophic_levels/) (Rust): Compute unweighted trophic levels matching NetworkX 3.5 nx.trophic_levels (Levine 1980): basal nodes (in_degree == 0) have level 1.0, and every other node satisfies s_i = 1 + (1 / k_in(i)) * sum_{j -> i} s_j.
+- [networky::directed::trophic_levels_by](/api/rust-networky-trophic_levels_by/) (Rust): Compute weighted trophic levels matching NetworkX 3.5 nx.trophic_levels(G, weight=...).
+- [networky::directed::trophic_differences](/api/rust-networky-trophic_differences/) (Rust): Compute per-edge unweighted trophic differences s_v - s_u in canonical DiNetwork::endpoints order, matching NetworkX 3.5 nx.trophic_differences.
+- [networky::directed::trophic_differences_by](/api/rust-networky-trophic_differences_by/) (Rust): Compute per-edge weighted trophic differences s_v - s_u in canonical DiNetwork::endpoints order, matching NetworkX 3.5 nx.trophic_differences(G, weight=...).
+- [networky::directed::trophic_incoherence_parameter](/api/rust-networky-trophic_incoherence_parameter/) (Rust): Compute the unweighted trophic incoherence parameter q (population standard deviation of edge trophic differences), matching NetworkX 3.5 nx.trophic_incoherence_parameter.
+- [networky::directed::trophic_incoherence_parameter_by](/api/rust-networky-trophic_incoherence_parameter_by/) (Rust): Compute the weighted trophic incoherence parameter q, matching NetworkX 3.5 nx.trophic_incoherence_parameter(G, weight=..., cannibalism=...).
+- [networky.DiNetwork.in_degree](/api/python-dinetwork-in_degree/) (Python): Number of arcs entering each node.
+- [networky.DiNetwork.out_degree](/api/python-dinetwork-out_degree/) (Python): Number of arcs leaving each node.
+- [networky.DiNetwork.pagerank](/api/python-dinetwork-pagerank/) (Python): PageRank with damping alpha.
+- [networky.DiNetwork.hits](/api/python-dinetwork-hits/) (Python): HITS hub and authority scores.
+- [networky.DiNetwork.katz](/api/python-dinetwork-katz/) (Python): Katz centrality over incoming arcs.
+- [networky.DiNetwork.betweenness](/api/python-dinetwork-betweenness/) (Python): Normalized shortest-path betweenness.
+- [networky.DiNetwork.closeness](/api/python-dinetwork-closeness/) (Python): Closeness over incoming paths, or outgoing paths if outward is set.
+- [networky.DiNetwork.trophic_levels](/api/python-dinetwork-trophic_levels/) (Python): Trophic level of each node.
+- [networky.DiNetwork.trophic_incoherence](/api/python-dinetwork-trophic_incoherence/) (Python): Trophic incoherence (Johnson et al. 2014).
+
+## Communities and structure
+
+### Components and order
+
+- [networky::directed::strongly_connected_components](/api/rust-networky-strongly_connected_components/) (Rust): Strongly connected components via iterative Tarjan's algorithm (O(n + m)).
+- [networky::directed::is_strongly_connected](/api/rust-networky-is_strongly_connected/) (Rust): Return true iff g is non-empty and every node can reach every other node via directed paths (O(n + m) via forward + reverse BFS from node 0).
+- [networky::directed::weakly_connected_components](/api/rust-networky-weakly_connected_components/) (Rust): Weakly connected components (treating arcs as undirected) in O(n + m).
+- [networky::directed::is_weakly_connected](/api/rust-networky-is_weakly_connected/) (Rust): Return true iff g is non-empty and its underlying undirected graph is connected.
+- [networky::directed::condensation_dag](/api/rust-networky-condensation_dag/) (Rust): Condensation DAG of g, returning (dag, node_to_component).
+- [networky::directed::topological_sort](/api/rust-networky-topological_sort/) (Rust): Canonical lexicographically smallest topological ordering via Kahn's algorithm with a min-heap (BinaryHeap<Reverse<u32>>).
+- [networky::directed::is_dag](/api/rust-networky-is_dag/) (Rust): Return true iff g is a directed acyclic graph (O(n + m) via queue-based Kahn).
+- [networky::directed::ancestors](/api/rust-networky-ancestors/) (Rust): All nodes that have a non-empty directed path to u (excluding u), sorted ascending.
+- [networky::directed::descendants](/api/rust-networky-descendants/) (Rust): All nodes reachable from u via a non-empty directed path (excluding u), sorted ascending.
+- [networky::directed::dag_longest_path](/api/rust-networky-dag_longest_path/) (Rust): Longest directed path in a DAG (by edge count), returning None if g contains a cycle.
+
+### Community detection
+
+- [networky::LeidenOptions](/api/rust-networky-leidenoptions/) (Rust): Configuration for leiden_with and leiden_by.
+- [networky::CommunityPartition](/api/rust-networky-communitypartition/) (Rust): Result of Leiden community detection on a Network.
+- [networky::CommunityObjective](/api/rust-networky-communityobjective/) (Rust): Quality objective maximized by Leiden community detection.
+- [networky::leiden](/api/rust-networky-leiden/) (Rust): Detect communities using Leiden with LeidenOptions::default.
+- [networky::leiden_with](/api/rust-networky-leiden_with/) (Rust): Detect communities on an unweighted graph using explicit LeidenOptions.
+- [networky::leiden_by](/api/rust-networky-leiden_by/) (Rust): Detect communities on a weighted graph using an explicit non-negative edge-strength extractor and LeidenOptions.
+- [networky::modularity](/api/rust-networky-modularity/) (Rust): Evaluate Newman–Girvan modularity at the given resolution on an unweighted graph.
+- [networky::community::modularity_by](/api/rust-networky-modularity_by/) (Rust): Evaluate Newman–Girvan modularity at the given resolution on a weighted graph.
+- [networky.Partition](/api/python-partition/) (Python): Result of community detection.
+- [networky.Network.leiden](/api/python-network-leiden/) (Python): Leiden communities.
+- [networky.Network.modularity](/api/python-network-modularity/) (Python): Newman-Girvan modularity of a partition.
+- [networky.Partition.membership](/api/python-partition-membership/) (Python): Community of each node, numbered by first appearance.
+- [networky.Partition.count](/api/python-partition-count/) (Python): Number of communities.
+- [networky.Partition.quality](/api/python-partition-quality/) (Python): Final value of the objective.
+- [networky.Partition.iterations](/api/python-partition-iterations/) (Python): Number of outer iterations performed.
+
+### Matchings
+
+- [networky::Matching](/api/rust-networky-matching/) (Rust): Canonical matching representation on an undirected Network.
+- [networky::MatchingError](/api/rust-networky-matchingerror/) (Rust): Errors returned by graph matching algorithms.
+- [networky::bipartite_coloring](/api/rust-networky-bipartite_coloring/) (Rust): Compute a canonical 2-coloring of net where the lowest-ID node in each connected component receives false.
+- [networky::is_bipartite](/api/rust-networky-is_bipartite/) (Rust): Return true iff net is bipartite (contains no odd cycles).
+- [networky::bipartite_maximum_matching](/api/rust-networky-bipartite_maximum_matching/) (Rust): Compute an exact maximum-cardinality matching of a bipartite Network using Hopcroft–Karp (O(E sqrt(V)), iterative, deterministic).
+- [networky::bipartite_max_weight_matching](/api/rust-networky-bipartite_max_weight_matching/) (Rust): Compute an exact maximum-weight matching on a bipartite Network using a sparse primal-dual shortest augmenting path (Hungarian / Jonker–Volgenant) algorithm.
+- [networky::maximum_cardinality_matching](/api/rust-networky-maximum_cardinality_matching/) (Rust): Compute an exact maximum-cardinality matching on an arbitrary (possibly non-bipartite) undirected Network using Edmonds' Blossom algorithm.
+- [networky::max_weight_matching](/api/rust-networky-max_weight_matching/) (Rust): Compute an exact maximum-weight matching on an arbitrary (possibly non-bipartite) undirected Network using Edmonds / Galil's primal-dual Blossom algorithm.
+- [networky::greedy_weighted_matching](/api/rust-networky-greedy_weighted_matching/) (Rust): Compute a deterministic O(M log M) greedy 1/2-approximation maximum-weight matching.
+- [networky::min_edge_cover](/api/rust-networky-min_edge_cover/) (Rust): Compute a minimum-cardinality edge cover of net (matching nx.min_edge_cover).
+- [networky.Network.maximum_matching](/api/python-network-maximum_matching/) (Python): Edges of a maximum-cardinality matching as a (k, 2) array.
+- [networky.Network.max_weight_matching](/api/python-network-max_weight_matching/) (Python): Edges of a maximum-weight matching as a (k, 2) array, and its total weight.
+
+### Flows and cuts
+
+- [networky::FlowNetwork](/api/rust-networky-flownetwork/) (Rust): Directed/undirected capacitated flow network supporting max-flow, s-t min-cut, and exact integer min-cost flow solves.
+- [networky::MaxFlowResult](/api/rust-networky-maxflowresult/) (Rust): Result of a maximum-flow computation, including positive edge flows and the canonical minimum s-t cut partition (source_side, sink_side).
+- [networky::MinCutResult](/api/rust-networky-mincutresult/) (Rust): Result of an s-t minimum cut computation.
+- [networky::GlobalMinCut](/api/rust-networky-globalmincut/) (Rust): Result of a global minimum cut (Stoer–Wagner) on an undirected Network.
+- [networky::GomoryHuTree](/api/rust-networky-gomoryhutree/) (Rust): Gomory–Hu cut tree representing exact all-pairs minimum cuts of an undirected graph.
+- [networky::MinCostFlowResult](/api/rust-networky-mincostflowresult/) (Rust): Result of an exact integer minimum-cost flow computation.
+- [networky::FlowError](/api/rust-networky-flowerror/) (Rust): Errors returned by network flow and minimum cut algorithms.
+- [networky::global_min_cut](/api/rust-networky-global_min_cut/) (Rust): Compute the exact global minimum cut of an unweighted undirected Network using the Stoer–Wagner algorithm.
+- [networky::global_min_cut_by](/api/rust-networky-global_min_cut_by/) (Rust): Compute the exact global minimum cut of a weighted undirected Network using the Stoer–Wagner algorithm.
+- [networky::gomory_hu_tree](/api/rust-networky-gomory_hu_tree/) (Rust): Build the exact Gomory–Hu cut tree of an unweighted undirected Network via N - 1 Dinic s-t minimum-cut computations.
+- [networky::gomory_hu_tree_by](/api/rust-networky-gomory_hu_tree_by/) (Rust): Build the exact Gomory–Hu cut tree of a weighted undirected Network with edge capacities given by cap_fn.
+- [networky::dinic_max_flow](/api/rust-networky-dinic_max_flow/) (Rust): Compute exact maximum flow and minimum s-t cut using Dinic's algorithm.
+- [networky::edmonds_karp](/api/rust-networky-edmonds_karp/) (Rust): Compute exact maximum flow and minimum s-t cut using the Edmonds–Karp shortest augmenting path algorithm.
+- [networky::min_cost_max_flow](/api/rust-networky-min_cost_max_flow/) (Rust): Compute the minimum-cost maximum flow from source to sink using exact i64 capacities/costs and i128 cost accumulation.
+- [networky::min_cost_flow](/api/rust-networky-min_cost_flow/) (Rust): Route exactly target_flow units from source to sink at minimum total cost.
+- [networky::min_cost_flow_with_demands](/api/rust-networky-min_cost_flow_with_demands/) (Rust): Compute a minimum-cost flow satisfying node demands (NetworkX convention.
+- [networky::maximum_flow](/api/rust-networky-maximum_flow/) (Rust): Compute maximum s-t flow on an undirected Network with unit edge capacities.
+- [networky::maximum_flow_by](/api/rust-networky-maximum_flow_by/) (Rust): Compute maximum s-t flow on an undirected Network with capacities given by cap_fn.
+- [networky::minimum_cut](/api/rust-networky-minimum_cut/) (Rust): Compute minimum s-t cut on an undirected Network with unit edge capacities.
+- [networky::minimum_cut_by](/api/rust-networky-minimum_cut_by/) (Rust): Compute minimum s-t cut on an undirected Network with capacities given by cap_fn.
+- [networky.Network.minimum_cut](/api/python-network-minimum_cut/) (Python): Value of a minimum cut between two nodes, and the nodes on the source side.
+
+### Role mixing
+
+- [networky::RoleMixing](/api/rust-networky-rolemixing/) (Rust): Exact incremental tracker for Newman's discrete attribute (role) assortativity on a fixed undirected Network.
+- [networky::role_assortativity](/api/rust-networky-role_assortativity/) (Rust): One-shot Newman discrete attribute assortativity A_G for roles on g.
+
+### Clustering and distances
+
+- [networky::HopSummary](/api/rust-networky-hopsummary/) (Rust): Longest and mean shortest-path length of a connected network.
+- [networky::connected_components](/api/rust-networky-connected_components/) (Rust): Connected components in order of their smallest node ID.
+- [networky::density](/api/rust-networky-density/) (Rust): Fraction of possible edges that are present.
+- [networky::triangles](/api/rust-networky-triangles/) (Rust): Number of triangles through each node.
+- [networky::clustering](/api/rust-networky-clustering/) (Rust): Local clustering coefficient of each node.
+- [networky::average_clustering](/api/rust-networky-average_clustering/) (Rust): Mean of clustering over all nodes.
+- [networky::transitivity](/api/rust-networky-transitivity/) (Rust): Global clustering: the fraction of connected node triples that close a triangle.
+- [networky::hop_summary](/api/rust-networky-hop_summary/) (Rust): Exact hop-distance summary by breadth-first search from every node, O(n * m).
+- [networky.Network.density](/api/python-network-density/) (Python): Fraction of possible edges that are present.
+- [networky.Network.connected_components](/api/python-network-connected_components/) (Python): Connected components, ordered by their smallest node.
+- [networky.Network.is_connected](/api/python-network-is_connected/) (Python): Whether every node can reach every other node.
+- [networky.Network.triangles](/api/python-network-triangles/) (Python): Number of triangles through each node.
+- [networky.Network.clustering](/api/python-network-clustering/) (Python): Local clustering coefficient of each node.
+- [networky.Network.average_clustering](/api/python-network-average_clustering/) (Python): Mean local clustering coefficient over all nodes.
+- [networky.Network.transitivity](/api/python-network-transitivity/) (Python): Fraction of connected node triples that close a triangle.
+- [networky.Network.diameter](/api/python-network-diameter/) (Python): Longest shortest path.
+- [networky.Network.average_path_length](/api/python-network-average_path_length/) (Python): Mean shortest-path length.
+
+### Cores
+
+- [networky::OnionDecomposition](/api/rust-networky-oniondecomposition/) (Rust): Exact k-core and onion-layer decomposition of an undirected network.
+- [networky::onion_decomposition](/api/rust-networky-onion_decomposition/) (Rust): Exact k-core and onion-layer decomposition (Hébert-Dufresne et al., *Sci. Rep.* 2016).
+- [networky::core_number](/api/rust-networky-core_number/) (Rust): Core number (k-core shell index) of every node.
+- [networky.Network.core_number](/api/python-network-core_number/) (Python): k-core number of each node.
+- [networky.Network.onion_layers](/api/python-network-onion_layers/) (Python): Onion peeling layer of each node.
+
+## Layouts
+
+### Force-directed
+
+- [networky_layout::ForceAtlas2Options](/api/rust-networky-layout-forceatlas2options/) (Rust): Configuration for force_atlas2 and force_atlas2_3d.
+- [networky_layout::FruchtermanReingoldOptions](/api/rust-networky-layout-fruchtermanreingoldoptions/) (Rust): Configuration for fruchterman_reingold and fruchterman_reingold_3d.
+- [networky_layout::force_atlas2](/api/rust-networky-layout-force_atlas2/) (Rust): Compute a 2D ForceAtlas2 layout (Jacomy et al., 2014).
+- [networky_layout::force_atlas2_with_callback](/api/rust-networky-layout-force_atlas2_with_callback/) (Rust): Compute a 2D ForceAtlas2 layout, invoking on_step(iter, coords) at iteration 0 (initial positions) and after every iteration 1..=iterations.
+- [networky_layout::force_atlas2_3d](/api/rust-networky-layout-force_atlas2_3d/) (Rust): Compute a 3D ForceAtlas2 layout (Jacomy et al., 2014).
+- [networky_layout::force_atlas2_3d_warm](/api/rust-networky-layout-force_atlas2_3d_warm/) (Rust): Compute a 3D ForceAtlas2 layout with optional 3D warm-start positions.
+- [networky_layout::fruchterman_reingold](/api/rust-networky-layout-fruchterman_reingold/) (Rust): Compute a 2D Fruchterman–Reingold spring-embedder layout.
+- [networky_layout::fruchterman_reingold_with_callback](/api/rust-networky-layout-fruchterman_reingold_with_callback/) (Rust): Compute a 2D Fruchterman–Reingold layout, invoking on_step(iter, coords) on connected graphs (or at initial and final positions for disconnected graphs).
+- [networky_layout::fruchterman_reingold_3d](/api/rust-networky-layout-fruchterman_reingold_3d/) (Rust): Compute a 3D Fruchterman–Reingold spring-embedder layout.
+- [networky.layout.force_atlas2](/api/python-layout-force_atlas2/) (Python): ForceAtlas2 in 2D (Jacomy et al. 2014) with Barnes-Hut repulsion.
+- [networky.layout.force_atlas2_3d](/api/python-layout-force_atlas2_3d/) (Python): ForceAtlas2 in 3D.
+- [networky.layout.fruchterman_reingold](/api/python-layout-fruchterman_reingold/) (Python): Fruchterman-Reingold spring layout in 2D.
+- [networky.layout.fruchterman_reingold_3d](/api/python-layout-fruchterman_reingold_3d/) (Python): Fruchterman-Reingold spring layout in 3D.
+
+### Stress and MDS
+
+- [networky_layout::PivotMdsOptions](/api/rust-networky-layout-pivotmdsoptions/) (Rust): Configuration for pivot_mds and pivot_mds_3d.
+- [networky_layout::StressSgdOptions](/api/rust-networky-layout-stresssgdoptions/) (Rust): Configuration for stress_sgd and stress_sgd_3d.
+- [networky_layout::mds::pivot_mds](/api/rust-networky-layout-pivot_mds/) (Rust): Compute a 2D PivotMDS layout (Brandes & Pich, 2007).
+- [networky_layout::pivot_mds_3d](/api/rust-networky-layout-pivot_mds_3d/) (Rust): Compute a 3D PivotMDS layout (Brandes & Pich, 2007).
+- [networky_layout::mds::stress_sgd](/api/rust-networky-layout-stress_sgd/) (Rust): Compute a 2D Stress Majorization layout via Stochastic Gradient Descent (Zheng, Pawar & Goodman, IEEE TVCG 2019).
+- [networky_layout::stress_sgd_3d](/api/rust-networky-layout-stress_sgd_3d/) (Rust): Compute a 3D Stress Majorization layout via SGD.
+- [networky_layout::stress_sgd_with_callback](/api/rust-networky-layout-stress_sgd_with_callback/) (Rust): Compute a 2D Stress Majorization SGD layout, invoking on_step(iter, coords) at iteration 0 and after every epoch on connected graphs (or at initial and final positions for disconnected graphs).
+- [networky.layout.pivot_mds](/api/python-layout-pivot_mds/) (Python): PivotMDS in 2D (Brandes and Pich 2007).
+- [networky.layout.pivot_mds_3d](/api/python-layout-pivot_mds_3d/) (Python): PivotMDS in 3D.
+- [networky.layout.stress_sgd](/api/python-layout-stress_sgd/) (Python): Stress minimization by stochastic gradient descent in 2D (Zheng et al. 2019).
+- [networky.layout.stress_sgd_3d](/api/python-layout-stress_sgd_3d/) (Python): Stress minimization by stochastic gradient descent in 3D.
+
+### Spectral layouts
+
+- [networky_layout::SpectralOptions](/api/rust-networky-layout-spectraloptions/) (Rust): Configuration for spectral_layout_2d and spectral_layout_3d.
+- [networky_layout::spectral_layout_2d](/api/rust-networky-layout-spectral_layout_2d/) (Rust): Compute a 2D spectral layout using the two smallest nontrivial eigenvectors of the normalized Laplacian L_norm = I - D^{-1/2} A D^{-1/2}.
+- [networky_layout::spectral_layout_3d](/api/rust-networky-layout-spectral_layout_3d/) (Rust): Compute a 3D spectral layout using the three smallest nontrivial eigenvectors of the normalized Laplacian L_norm = I - D^{-1/2} A D^{-1/2}.
+- [networky.layout.spectral](/api/python-layout-spectral/) (Python): Normalized Laplacian eigenvector layout in 2D.
+- [networky.layout.spectral_3d](/api/python-layout-spectral_3d/) (Python): Normalized Laplacian eigenvector layout in 3D.
+
+### Multilevel
+
+- [networky_layout::MultilevelOptions](/api/rust-networky-layout-multileveloptions/) (Rust): Configuration for multilevel_layout.
+- [networky_layout::multilevel_layout](/api/rust-networky-layout-multilevel_layout/) (Rust): Multilevel (sfdp / Yifan Hu style) 2D layout.
+- [networky_layout::multilevel_layout_with_callback](/api/rust-networky-layout-multilevel_layout_with_callback/) (Rust): Multilevel 2D layout invoking on_step(step, full_coords) after each uncoarsening refinement level (projected onto all N original nodes so callers can animate the hierarchy unfolding!).
+- [networky.layout.multilevel](/api/python-layout-multilevel/) (Python): Coarsen, lay out the coarse network by stress, then refine level by level.
+
+### Groups and columns
+
+- [networky_layout::CommunityRingOptions](/api/rust-networky-layout-communityringoptions/) (Rust): Configuration for community_ring_layout.
+- [networky_layout::MultipartiteOptions](/api/rust-networky-layout-multipartiteoptions/) (Rust): Configuration for multipartite_layout and bipartite_layout.
+- [networky_layout::CommunityLayoutOptions](/api/rust-networky-layout-communitylayoutoptions/) (Rust): Configuration for community_layout.
+- [networky_layout::community_ring_layout](/api/rust-networky-layout-community_ring_layout/) (Rust): Circos / Chord-style community ring layout: places Leiden communities on separated circular arcs ordered greedily by inter-community edge weight so cross-cluster bridges stay short.
+- [networky_layout::multipartite_layout](/api/rust-networky-layout-multipartite_layout/) (Rust): Parallel-column multipartite layout with barycenter crossing minimization.
+- [networky_layout::bipartite_layout](/api/rust-networky-layout-bipartite_layout/) (Rust): Bipartite 2-column layout (uses exact networky::bipartite_coloring when bipartite, or falls back cleanly to a balanced Leiden split for non-bipartite graphs).
+- [networky_layout::community_layout](/api/rust-networky-layout-community_layout/) (Rust): Leiden-clustered backbone layout.
+- [networky.layout.bipartite](/api/python-layout-bipartite/) (Python): The two sides of a bipartite network in two columns.
+- [networky.layout.community](/api/python-layout-community/) (Python): Place Leiden communities first, then the nodes inside them.
+- [networky.layout.community_ring](/api/python-layout-community_ring/) (Python): Leiden communities as arcs of one circle.
+- [networky.layout.multipartite](/api/python-layout-multipartite/) (Python): One column per group, with barycenter sweeps to reduce crossings.
+
+### Circles, rings and trees
+
+- [networky_layout::ConcentricOptions](/api/rust-networky-layout-concentricoptions/) (Rust): Configuration for concentric_layout.
+- [networky_layout::OnionShellOptions](/api/rust-networky-layout-onionshelloptions/) (Rust): Configuration for onion_shell_layout.
+- [networky_layout::CircularOrder](/api/rust-networky-layout-circularorder/) (Rust): Vertex ordering strategy around the circle for circular_layout.
+- [networky_layout::hyperbolic_poincare_layout](/api/rust-networky-layout-hyperbolic_poincare_layout/) (Rust): Hyperbolic Poincaré Disk (H^2) radial tree embedding.
+- [networky_layout::concentric_layout](/api/rust-networky-layout-concentric_layout/) (Rust): Concentric score-ranked layout: places highest-scoring nodes (e.g., PageRank, degree, collective influence) near the center and orders each outer ring by the circular mean angle of its already-placed inner neighbors.
+- [networky_layout::hive_plot_layout](/api/rust-networky-layout-hive_plot_layout/) (Rust): 3-axis Krzywinski Hive Plot layout: assigns nodes to 3 radial axes (0°, 120°, 240°) by axes (or 3 Leiden/degree tiers when None) and spaces nodes radially along each axis by scores.
+- [networky_layout::spiral_layout](/api/rust-networky-layout-spiral_layout/) (Rust): Archimedean / Fermat spiral layout ordered by order.
+- [networky_layout::arc_layout](/api/rust-networky-layout-arc_layout/) (Rust): 1D linear axis layout for arc diagrams, ordered by order (Spectral, BFS, or NodeId).
+- [networky_layout::circular_layout](/api/rust-networky-layout-circular_layout/) (Rust): Arrange nodes uniformly on a unit circle according to order.
+- [networky_layout::onion_shell_layout](/api/rust-networky-layout-onion_shell_layout/) (Rust): Concentric onion-shell layout using networky::onion_decomposition.
+- [networky_layout::radial_tree_layout](/api/rust-networky-layout-radial_tree_layout/) (Rust): Radial BFS spanning-tree layout rooted at root with subtree-size-proportional angular wedges.
+- [networky.layout.arc](/api/python-layout-arc/) (Python): Nodes on a line, for arc diagrams.
+- [networky.layout.circular](/api/python-layout-circular/) (Python): Nodes on a circle, ordered by "node_id", "degree", "spectral" or "bfs".
+- [networky.layout.concentric](/api/python-layout-concentric/) (Python): Concentric rings with the highest scores in the middle.
+- [networky.layout.hive_plot](/api/python-layout-hive_plot/) (Python): Three-axis hive plot.
+- [networky.layout.hyperbolic_poincare](/api/python-layout-hyperbolic_poincare/) (Python): Breadth-first tree around root embedded in the Poincare disk.
+- [networky.layout.onion_shell](/api/python-layout-onion_shell/) (Python): Rings of k-core and onion layers with the densest core in the middle.
+- [networky.layout.radial_tree](/api/python-layout-radial_tree/) (Python): Breadth-first tree in concentric levels around root.
+- [networky.layout.spiral](/api/python-layout-spiral/) (Python): Nodes on a spiral.
+
+### Hierarchies
+
+- [networky_layout::SugiyamaOptions](/api/rust-networky-layout-sugiyamaoptions/) (Rust): Configuration for sugiyama_layout.
+- [networky_layout::SugiyamaLayout](/api/rust-networky-layout-sugiyamalayout/) (Rust): Result of sugiyama_layout.
+- [networky_layout::LayerAssignment](/api/rust-networky-layout-layerassignment/) (Rust): Layer assignment strategy for sugiyama_layout.
+- [networky_layout::sugiyama_layout_directed](/api/rust-networky-layout-sugiyama_layout_directed/) (Rust): Compute a 4-phase Sugiyama layered layout directly from a DiNetwork.
+- [networky_layout::sugiyama_layout](/api/rust-networky-layout-sugiyama_layout/) (Rust): Compute a 4-phase Sugiyama layered layout for an arbitrary directed edge list (u, v).
+- [networky.layout.SugiyamaLayout](/api/python-sugiyamalayout/) (Python): Layered drawing of a directed network.
+- [networky.layout.sugiyama](/api/python-layout-sugiyama/) (Python): Sugiyama layered layout.
+- [networky.layout.SugiyamaLayout.positions](/api/python-sugiyamalayout-positions/) (Python): Node coordinates as an (n, 2) array.
+- [networky.layout.SugiyamaLayout.layers](/api/python-sugiyamalayout-layers/) (Python): Layer of each node.
+- [networky.layout.SugiyamaLayout.edge_routes](/api/python-sugiyamalayout-edge_routes/) (Python): Polyline of each edge as a (k, 2) array, in edge order.
+- [networky.layout.SugiyamaLayout.reversed_edges](/api/python-sugiyamalayout-reversed_edges/) (Python): Indices of edges reversed to break cycles.
+- [networky.layout.SugiyamaLayout.crossings](/api/python-sugiyamalayout-crossings/) (Python): Crossings between adjacent layers.
+
+### Quality and overlap
+
+- [networky_layout::LayoutMetrics](/api/rust-networky-layout-layoutmetrics/) (Rust): Quantitative quality metrics for a 2D graph layout.
+- [networky_layout::layout_metrics](/api/rust-networky-layout-layout_metrics/) (Rust): Evaluate quantitative quality metrics for a 2D layout of net.
+- [networky_layout::remove_overlaps](/api/rust-networky-layout-remove_overlaps/) (Rust): Separate overlapping circular nodes in 2D using a flat spatial-grid broadphase and iterative minimum-translation separation.
+- [networky.layout.LayoutMetrics](/api/python-layoutmetrics/) (Python): Quality of a 2D layout.
+- [networky.layout.ALGORITHMS](/api/python-layout-algorithms/) (Python): Names of all layout functions in this module.
+- [networky.layout.layout_metrics](/api/python-layout-layout_metrics/) (Python): Measure the quality of an (n, 2) layout.
+- [networky.layout.remove_overlaps](/api/python-layout-remove_overlaps/) (Python): Copy of an (n, 2) layout with overlapping discs pushed apart.
+- [networky.layout.LayoutMetrics.normalized_stress](/api/python-layoutmetrics-normalized_stress/) (Python): Normalized stress in [0, 1].
+- [networky.layout.LayoutMetrics.edge_length_mean](/api/python-layoutmetrics-edge_length_mean/) (Python): Mean drawn length of the edges.
+- [networky.layout.LayoutMetrics.edge_length_cv](/api/python-layoutmetrics-edge_length_cv/) (Python): Standard deviation of edge length divided by its mean.
+- [networky.layout.LayoutMetrics.edge_crossings](/api/python-layoutmetrics-edge_crossings/) (Python): Proper crossings between edges without a shared node.
+- [networky.layout.LayoutMetrics.min_node_distance](/api/python-layoutmetrics-min_node_distance/) (Python): Distance between the two closest nodes.
+- [networky.layout.LayoutMetrics.aspect_ratio](/api/python-layoutmetrics-aspect_ratio/) (Python): Longer side of the bounding box divided by the shorter.
+
+### Points and results
+
+- [networky_layout::Point2](/api/rust-networky-layout-point2/) (Rust): A 2D Cartesian coordinate.
+- [networky_layout::Point3](/api/rust-networky-layout-point3/) (Rust): A 3D Cartesian coordinate.
+- [networky_layout::Layout2D](/api/rust-networky-layout-layout2d/) (Rust): Result of a 2D graph layout algorithm.
+- [networky_layout::Layout3D](/api/rust-networky-layout-layout3d/) (Rust): Result of a 3D graph layout algorithm.
+- [networky_layout::pack_components](/api/rust-networky-layout-pack_components/) (Rust): Arrange disconnected components into a compact golden-ratio shelf bounding box.
+- [networky_layout::pack_components_3d](/api/rust-networky-layout-pack_components_3d/) (Rust): Arrange disconnected 3D components into a compact 3D shelf box centered at the origin.
+
+### Barnes-Hut trees
+
+- [networky_layout::QuadTree](/api/rust-networky-layout-quadtree/) (Rust): Flat-array 2D Barnes–Hut Quadtree supporting reusable allocation across iterations.
+- [networky_layout::OctTree](/api/rust-networky-layout-octtree/) (Rust): Flat-array 3D Barnes–Hut Octree supporting reusable allocation across iterations.
+- [networky_layout::barnes_hut::exact_repulsive_force_2d](/api/rust-networky-layout-exact_repulsive_force_2d/) (Rust): Exact O(N) per-node inverse-distance repulsive force field in 2D.
+- [networky_layout::barnes_hut::exact_repulsive_force_3d](/api/rust-networky-layout-exact_repulsive_force_3d/) (Rust): Exact O(N) per-node inverse-distance repulsive force field in 3D.
+
+### Seeds and random numbers
+
+- [networky_layout::SplitMix64](/api/rust-networky-layout-splitmix64/) (Rust): SplitMix64 PRNG with full 64-bit state and strong statistical quality.
+- [networky_layout::Mulberry32](/api/rust-networky-layout-mulberry32/) (Rust): Mulberry32 PRNG matching the lightweight 32-bit generator used in NetworkY.
+
+## Higher-order hypergraphs
+
+### Hypergraphs
+
+- [networky_hyper::Hypergraph](/api/rust-networky-hyper-hypergraph/) (Rust): Compact hypergraph with dual CSR incidence arrays and typed node/hyperedge payloads.
+- [networky_hyper::HyperError](/api/rust-networky-hyper-hypererror/) (Rust): Errors produced when constructing or analyzing a Hypergraph.
+- [networky.Hypergraph](/api/python-hypergraph/) (Python): Hypergraph: nodes joined by hyperedges of any size.
+- [networky.Hypergraph.from_triangles](/api/python-hypergraph-from_triangles/) (Python): Hypergraph whose hyperedges are the triangles of a network.
+- [networky.Hypergraph.node_count](/api/python-hypergraph-node_count/) (Python): Number of nodes.
+- [networky.Hypergraph.edge_count](/api/python-hypergraph-edge_count/) (Python): Number of hyperedges.
+- [networky.Hypergraph.hyperedges](/api/python-hypergraph-hyperedges/) (Python): Members of every hyperedge, ascending.
+- [networky.Hypergraph.labels](/api/python-hypergraph-labels/) (Python): Node labels, or None when there are none.
+- [networky.Hypergraph.edge_labels](/api/python-hypergraph-edge_labels/) (Python): Hyperedge labels, or None when there are none.
+- [networky.Hypergraph.incident_edges](/api/python-hypergraph-incident_edges/) (Python): Hyperedges that contain one node.
+- [networky.Hypergraph.s_neighbors](/api/python-hypergraph-s_neighbors/) (Python): Hyperedges that share at least s nodes with one hyperedge.
+- [networky.Hypergraph.degree](/api/python-hypergraph-degree/) (Python): Number of hyperedges at each node.
+- [networky.Hypergraph.edge_sizes](/api/python-hypergraph-edge_sizes/) (Python): Number of nodes in each hyperedge.
+
+### Builders
+
+- [networky_hyper::HypergraphBuilder](/api/rust-networky-hyper-hypergraphbuilder/) (Rust): Editable builder for constructing a Hypergraph incrementally.
+
+### Projections
+
+- [networky_hyper::CliqueWeightMode](/api/rust-networky-hyper-cliqueweightmode/) (Rust): Weighting scheme for Hypergraph::weighted_clique_expansion.
+- [networky_hyper::sorted_intersection_len](/api/rust-networky-hyper-sorted_intersection_len/) (Rust): Exact cardinality of the intersection of two strictly ascending u32 slices in O(|a| + |b|).
+- [networky.Hypergraph.dual](/api/python-hypergraph-dual/) (Python): Swap the roles of nodes and hyperedges.
+- [networky.Hypergraph.clique_expansion](/api/python-hypergraph-clique_expansion/) (Python): Network that links nodes sharing a hyperedge, weighted by the number shared.
+- [networky.Hypergraph.line_graph](/api/python-hypergraph-line_graph/) (Python): Network that links hyperedges sharing at least s nodes, weighted by the overlap.
+- [networky.Hypergraph.incidence_graph](/api/python-hypergraph-incidence_graph/) (Python): Bipartite network of memberships.
+
+### s-walks
+
+- [networky_hyper::edge_s_connected_components](/api/rust-networky-hyper-edge_s_connected_components/) (Rust): Connected components of hyperedges under s-walks (|e_i ∩ e_{i+1}| >= s).
+- [networky_hyper::node_s_connected_components](/api/rust-networky-hyper-node_s_connected_components/) (Rust): Connected components of vertices under dual s-walks (two vertices are s-adjacent iff they share at least s hyperedges).
+- [networky_hyper::edge_s_shortest_paths](/api/rust-networky-hyper-edge_s_shortest_paths/) (Rust): Shortest s-walk distances from source hyperedge to every hyperedge 0..edge_count().
+- [networky_hyper::edge_s_betweenness](/api/rust-networky-hyper-edge_s_betweenness/) (Rust): Normalized Brandes s-betweenness centrality for every hyperedge 0..edge_count().
+- [networky_hyper::edge_s_closeness](/api/rust-networky-hyper-edge_s_closeness/) (Rust): Wasserman–Faust normalized s-closeness centrality for every hyperedge 0..edge_count().
+- [networky_hyper::edge_s_harmonic](/api/rust-networky-hyper-edge_s_harmonic/) (Rust): Unnormalized s-harmonic centrality for every hyperedge 0..edge_count().
+- [networky_hyper::edge_s_harmonic_normalized](/api/rust-networky-hyper-edge_s_harmonic_normalized/) (Rust): Normalized s-harmonic centrality (Aksoy et al. 2020) for every hyperedge 0..edge_count().
+- [networky_hyper::node_s_betweenness](/api/rust-networky-hyper-node_s_betweenness/) (Rust): Normalized dual s-betweenness centrality for every vertex 0..node_count().
+- [networky_hyper::node_s_closeness](/api/rust-networky-hyper-node_s_closeness/) (Rust): Wasserman–Faust normalized dual s-closeness centrality for every vertex 0..node_count().
+- [networky_hyper::node_s_harmonic](/api/rust-networky-hyper-node_s_harmonic/) (Rust): Unnormalized dual s-harmonic centrality for every vertex 0..node_count().
+- [networky_hyper::node_s_harmonic_normalized](/api/rust-networky-hyper-node_s_harmonic_normalized/) (Rust): Normalized dual s-harmonic centrality (Aksoy et al. 2020) for every vertex 0..node_count().
+- [networky.Hypergraph.s_components](/api/python-hypergraph-s_components/) (Python): Groups of hyperedges connected by overlaps of at least s nodes.
+- [networky.Hypergraph.node_betweenness](/api/python-hypergraph-node_betweenness/) (Python): Betweenness of nodes, linked when they share at least s hyperedges.
+- [networky.Hypergraph.edge_betweenness](/api/python-hypergraph-edge_betweenness/) (Python): Betweenness of hyperedges, linked when they share at least s nodes.
+- [networky.Hypergraph.node_closeness](/api/python-hypergraph-node_closeness/) (Python): Closeness of nodes, linked when they share at least s hyperedges.
+- [networky.Hypergraph.edge_closeness](/api/python-hypergraph-edge_closeness/) (Python): Closeness of hyperedges, linked when they share at least s nodes.
+
+### Spectral scores
+
+- [networky_hyper::EigenCentrality](/api/rust-networky-hyper-eigencentrality/) (Rust): Result of an eigenvector centrality computation (CEC, ZEC, or HEC).
+- [networky_hyper::NonlinearOptions](/api/rust-networky-hyper-nonlinearoptions/) (Rust): Convergence options for nonlinear_centrality.
+- [networky_hyper::NonlinearCentrality](/api/rust-networky-hyper-nonlinearcentrality/) (Rust): Result of Tudisco & Higham (2021) coupled nonlinear node–edge centrality.
+- [networky_hyper::HyperPageRankOptions](/api/rust-networky-hyper-hyperpagerankoptions/) (Rust): Configuration options for hyper_pagerank_with and hyper_pagerank_weighted.
+- [networky_hyper::NonlinearRegime](/api/rust-networky-hyper-nonlinearregime/) (Rust): Built-in nonlinear regimes for Tudisco & Higham (2021) coupled node–edge centrality.
+- [networky_hyper::nonlinear_centrality](/api/rust-networky-hyper-nonlinear_centrality/) (Rust): Tudisco & Higham (*Nature Communications*, 2021) coupled nonlinear node–edge centrality with unit node and hyperedge weights.
+- [networky_hyper::nonlinear_centrality_weighted](/api/rust-networky-hyper-nonlinear_centrality_weighted/) (Rust): Tudisco & Higham (2021) coupled nonlinear node–edge centrality with optional non-negative node weights (N_w) and hyperedge weights (W).
+- [networky_hyper::nonlinear_centrality_custom](/api/rust-networky-hyper-nonlinear_centrality_custom/) (Rust): Tudisco & Higham (2021) coupled nonlinear centrality with arbitrary user-supplied scalar maps x ∝ g(B W f(y)) and y ∝ psi(B^T N_w phi(x)).
+- [networky_hyper::hyper_pagerank](/api/rust-networky-hyper-hyper_pagerank/) (Rust): Hypergraph PageRank with default options (alpha = 0.85, max_iter = 100, tol = 1e-6, allow_self_return = false) and unit hyperedge weights.
+- [networky_hyper::hyper_pagerank_with](/api/rust-networky-hyper-hyper_pagerank_with/) (Rust): Unweighted hypergraph PageRank with explicit HyperPageRankOptions.
+- [networky_hyper::hyper_pagerank_weighted](/api/rust-networky-hyper-hyper_pagerank_weighted/) (Rust): Weighted hypergraph PageRank (Zhou–Huang–Schölkopf 2006 / Chitra–Raphael 2019).
+- [networky_hyper::cec_centrality](/api/rust-networky-hyper-cec_centrality/) (Rust): Clique-expansion eigenvector centrality (CEC, Benson 2019) with default tolerances (max_iter = 5000, tol = 1e-11).
+- [networky_hyper::cec_centrality_with](/api/rust-networky-hyper-cec_centrality_with/) (Rust): Clique-expansion eigenvector centrality (CEC) with explicit max_iter and tol.
+- [networky_hyper::hec_centrality](/api/rust-networky-hyper-hec_centrality/) (Rust): H-eigenvector centrality (HEC, Benson 2019) on k-uniform hypergraphs (k >= 2) via shifted Ng–Qi–Zhou (NQZ) power iteration with default tolerances (max_iter = 5000, tol = 1e-11).
+- [networky_hyper::hec_centrality_with](/api/rust-networky-hyper-hec_centrality_with/) (Rust): H-eigenvector centrality (HEC) with explicit max_iter and tol.
+- [networky_hyper::zec_centrality](/api/rust-networky-hyper-zec_centrality/) (Rust): Z-eigenvector centrality (ZEC, Benson 2019) via adaptive shifted symmetric higher-order power method (SS-HOPM, Kolda & Mayo 2011) with default tolerances (max_iter = 5000, tol = 1e-11).
+- [networky_hyper::zec_centrality_with](/api/rust-networky-hyper-zec_centrality_with/) (Rust): Z-eigenvector centrality (ZEC) with explicit max_iter and tol.
+- [networky.Hypergraph.pagerank](/api/python-hypergraph-pagerank/) (Python): Random-walk PageRank with damping alpha.
+- [networky.Hypergraph.eigenvector](/api/python-hypergraph-eigenvector/) (Python): Eigenvector centrality (Benson 2019).
+- [networky.Hypergraph.nonlinear_centrality](/api/python-hypergraph-nonlinear_centrality/) (Python): Coupled node and hyperedge centrality (Tudisco and Higham 2021), log-exp regime.
+
+### Communities
+
+- [networky_hyper::HyperCommunityOptions](/api/rust-networky-hyper-hypercommunityoptions/) (Rust): Configuration for hyper_communities.
+- [networky_hyper::HyperPartition](/api/rust-networky-hyper-hyperpartition/) (Rust): Result of hypergraph community detection from hyper_communities.
+- [networky_hyper::HyperModularityMode](/api/rust-networky-hyper-hypermodularitymode/) (Rust): Cut-cost weighting scheme for Kamiński et al. (2019) hypergraph modularity.
+- [networky_hyper::hyper_modularity](/api/rust-networky-hyper-hyper_modularity/) (Rust): Evaluate Kamiński et al. (2019) hypergraph modularity with exact edge-size-stratified configuration null model.
+- [networky_hyper::hyper_communities](/api/rust-networky-hyper-hyper_communities/) (Rust): Detect hypergraph communities by directly maximizing Kamiński et al. (2019) hyper_modularity using deterministic Leiden-style local moving, connected-component refinement, and community-pair merging.
+- [networky.Hypergraph.communities](/api/python-hypergraph-communities/) (Python): Communities that maximize hypergraph modularity (Kaminski et al. 2019).
+- [networky.Hypergraph.modularity](/api/python-hypergraph-modularity/) (Python): Hypergraph modularity of a partition.
+
+### Curvature
+
+- [networky_hyper::hyper_forman_curvature](/api/rust-networky-hyper-hyper_forman_curvature/) (Rust): Hypergraph Forman–Ricci curvature per hyperedge e.
+- [networky_hyper::augmented_hyper_forman_curvature](/api/rust-networky-hyper-augmented_hyper_forman_curvature/) (Rust): Augmented hypergraph Forman–Ricci curvature per hyperedge e, accounting for parallel/higher-overlap neighbors (|e ∩ e'| >= 2) and superset cofaces (e ⊂ e').
+- [networky_hyper::node_hyper_forman_curvature](/api/rust-networky-hyper-node_hyper_forman_curvature/) (Rust): Mean incident hyper_forman_curvature per vertex (0.0 for isolated vertices).
+- [networky_hyper::node_augmented_hyper_forman_curvature](/api/rust-networky-hyper-node_augmented_hyper_forman_curvature/) (Rust): Mean incident augmented_hyper_forman_curvature per vertex (0.0 for isolated vertices).
+- [networky.Hypergraph.forman_curvature](/api/python-hypergraph-forman_curvature/) (Python): Forman curvature of each hyperedge.
+
+### Generators and summaries
+
+- [networky_hyper::HyperSummary](/api/rust-networky-hyper-hypersummary/) (Rust): Higher-order structural summary of a Hypergraph.
+- [networky_hyper::HyperGenerator](/api/rust-networky-hyper-hypergenerator/) (Rust): Deterministic higher-order network generator models.
+- [networky_hyper::hyper_summary](/api/rust-networky-hyper-hyper_summary/) (Rust): Compute higher-order structural summary statistics for hg.
+- [networky_hyper::generate_hypergraph](/api/rust-networky-hyper-generate_hypergraph/) (Rust): Generate a deterministic Hypergraph from model and seed.
+- [networky.hyper.planted_hypergraph](/api/python-hyper-planted_hypergraph/) (Python): Equal blocks with edges_in hyperedges inside each and edges_out spanning blocks.
+- [networky.hyper.random_simplicial_complex](/api/python-hyper-random_simplicial_complex/) (Python): Random edges with probability p_edge, and filled triangles with probability p_triangle.
+- [networky.hyper.random_uniform_hypergraph](/api/python-hyper-random_uniform_hypergraph/) (Python): Distinct random hyperedges, all of size edge_size.
+
+### Datasets
+
+- [networky_hyper::datasets::davis_southern_women](/api/rust-networky-hyper-davis_southern_women/) (Rust): Attendance of 18 women at 14 social events in Natchez, Mississippi.
+- [networky.hyper.davis_southern_women](/api/python-hyper-davis_southern_women/) (Python): Attendance of 18 women at 14 social events (Davis et al. 1941).
+
+## Graph I/O
+
+### All formats
+
+- [networky_io::Format](/api/rust-networky-io-format/) (Rust): Supported graph file formats for unified dispatch.
+- [networky_io::read_reader](/api/rust-networky-io-read_reader/) (Rust): Read a graph in the specified Format from any Read stream.
+- [networky_io::write_writer](/api/rust-networky-io-write_writer/) (Rust): Write a GraphData in the specified Format to any Write stream.
+- [networky_io::read_str](/api/rust-networky-io-read_str/) (Rust): Read a graph in the specified Format from a string slice.
+- [networky_io::write_string](/api/rust-networky-io-write_string/) (Rust): Serialize a GraphData to a canonical String in the specified Format.
+- [networky_io::read_file](/api/rust-networky-io-read_file/) (Rust): Read a graph from a file path, inferring Format from its extension.
+- [networky_io::write_file](/api/rust-networky-io-write_file/) (Rust): Write a GraphData to a file path, inferring Format from its extension.
+- [networky.io.FORMATS](/api/python-io-formats/) (Python): File formats that read and write accept, each with the file extensions that select it.
+- [networky.read](/api/python-io-read/) (Python): Read a network file.
+- [networky.write](/api/python-io-write/) (Python): Write a network file.
+- [networky.io.read_str](/api/python-io-read_str/) (Python): Read a network from text.
+- [networky.io.write_str](/api/python-io-write_str/) (Python): Serialize a network to text.
+
+### Graph data
+
+- [networky_io::NodeRecord](/api/rust-networky-io-noderecord/) (Rust): A node record in the canonical intermediate graph representation.
+- [networky_io::EdgeRecord](/api/rust-networky-io-edgerecord/) (Rust): An edge record in the canonical intermediate graph representation.
+- [networky_io::ImportOptions](/api/rust-networky-io-importoptions/) (Rust): Options controlling how GraphData is converted into a simple undirected Network.
+- [networky_io::GraphData](/api/rust-networky-io-graphdata/) (Rust): Canonical, format-independent intermediate graph representation.
+- [networky_io::IoError](/api/rust-networky-io-ioerror/) (Rust): Errors returned while reading, writing, or converting graph files.
+- [networky_io::AttrValue](/api/rust-networky-io-attrvalue/) (Rust): Typed attribute value attached to a graph, node, or edge.
+
+### Adjacency list
+
+- [networky_io::AdjListOptions](/api/rust-networky-io-adjlistoptions/) (Rust): Options for reading NetworkX-compatible adjacency lists.
+- [networky_io::read_adjlist](/api/rust-networky-io-read_adjlist/) (Rust): Read an undirected NetworkX-style adjacency list (source target1 target2 ..., # comments).
+- [networky_io::read_adjlist_with_options](/api/rust-networky-io-read_adjlist_with_options/) (Rust): Read a NetworkX-style adjacency list with custom AdjListOptions.
+- [networky_io::read_adjlist_str](/api/rust-networky-io-read_adjlist_str/) (Rust): Read an adjacency list from a string slice.
+- [networky_io::write_adjlist](/api/rust-networky-io-write_adjlist/) (Rust): Write a GraphData in canonical NetworkX-compatible adjacency list format in O(N + M) time.
+- [networky_io::write_adjlist_string](/api/rust-networky-io-write_adjlist_string/) (Rust): Serialize a GraphData to a canonical adjacency list String.
+
+### Edge list
+
+- [networky_io::EdgeListOptions](/api/rust-networky-io-edgelistoptions/) (Rust): Options for reading whitespace-delimited edge lists.
+- [networky_io::read_edgelist](/api/rust-networky-io-read_edgelist/) (Rust): Read an undirected whitespace-delimited edge list (u v weight, # comments).
+- [networky_io::read_edgelist_with_options](/api/rust-networky-io-read_edgelist_with_options/) (Rust): Read a whitespace-delimited edge list with custom EdgeListOptions.
+- [networky_io::read_edgelist_str](/api/rust-networky-io-read_edgelist_str/) (Rust): Read an edge list from a string slice.
+- [networky_io::write_edgelist](/api/rust-networky-io-write_edgelist/) (Rust): Write a GraphData in canonical whitespace-delimited edge list format.
+- [networky_io::write_edgelist_string](/api/rust-networky-io-write_edgelist_string/) (Rust): Serialize a GraphData to a canonical edge list String.
+
+### CSV and TSV
+
+- [networky_io::CsvOptions](/api/rust-networky-io-csvoptions/) (Rust): Configuration for RFC 4180 CSV / TSV edge table parsing and writing.
+- [networky_io::read_csv](/api/rust-networky-io-read_csv/) (Rust): Read an edge table from a CSV/TSV stream using the given CsvOptions.
+- [networky_io::read_csv_str](/api/rust-networky-io-read_csv_str/) (Rust): Read an edge table from a CSV/TSV string slice using the given CsvOptions.
+- [networky_io::write_csv](/api/rust-networky-io-write_csv/) (Rust): Write a GraphData edge table in canonical RFC 4180 CSV/TSV format.
+- [networky_io::write_csv_string](/api/rust-networky-io-write_csv_string/) (Rust): Serialize a GraphData to a canonical CSV/TSV String.
+
+### Graphviz DOT
+
+- [networky_io::read_dot](/api/rust-networky-io-read_dot/) (Rust): Read a Graphviz DOT (.dot / .gv) graph from any reader.
+- [networky_io::read_dot_str](/api/rust-networky-io-read_dot_str/) (Rust): Read a Graphviz DOT (.dot / .gv) graph from a string slice.
+- [networky_io::write_dot](/api/rust-networky-io-write_dot/) (Rust): Write a GraphData in canonical Graphviz DOT format.
+- [networky_io::write_dot_string](/api/rust-networky-io-write_dot_string/) (Rust): Serialize a GraphData to a canonical Graphviz DOT String.
+
+### GEXF
+
+- [networky_io::read_gexf](/api/rust-networky-io-read_gexf/) (Rust): Read a Gephi GEXF 1.2 / 1.3 document from any reader.
+- [networky_io::read_gexf_str](/api/rust-networky-io-read_gexf_str/) (Rust): Read a Gephi GEXF 1.2 / 1.3 document from a string slice.
+- [networky_io::write_gexf](/api/rust-networky-io-write_gexf/) (Rust): Write a GraphData in canonical GEXF 1.2 XML format (compatible with Gephi 1.2/1.3 and NetworkX 3.5).
+- [networky_io::write_gexf_string](/api/rust-networky-io-write_gexf_string/) (Rust): Serialize a GraphData to a canonical GEXF XML String.
+
+### GML
+
+- [networky_io::read_gml](/api/rust-networky-io-read_gml/) (Rust): Read a GML graph from any reader.
+- [networky_io::read_gml_str](/api/rust-networky-io-read_gml_str/) (Rust): Read a GML graph from a string slice.
+- [networky_io::write_gml](/api/rust-networky-io-write_gml/) (Rust): Write a GraphData in canonical, NetworkX-compatible GML format.
+- [networky_io::write_gml_string](/api/rust-networky-io-write_gml_string/) (Rust): Serialize a GraphData to a canonical GML String.
+
+### GraphML
+
+- [networky_io::read_graphml](/api/rust-networky-io-read_graphml/) (Rust): Read a GraphML document from any reader.
+- [networky_io::read_graphml_str](/api/rust-networky-io-read_graphml_str/) (Rust): Read a GraphML document from a string slice.
+- [networky_io::write_graphml](/api/rust-networky-io-write_graphml/) (Rust): Write a GraphData in canonical, NetworkX- and Gephi-compatible GraphML XML format.
+- [networky_io::write_graphml_string](/api/rust-networky-io-write_graphml_string/) (Rust): Serialize a GraphData to a canonical GraphML XML String.
+
+### JSON node-link
+
+- [networky_io::JsonNodeLinkOptions](/api/rust-networky-io-jsonnodelinkoptions/) (Rust): Options for writing NetworkX node-link JSON.
+- [networky_io::read_json_nodelink](/api/rust-networky-io-read_json_nodelink/) (Rust): Read a NetworkX node-link JSON document (supports both "edges" and "links" edge keys) from any reader.
+- [networky_io::read_json_nodelink_str](/api/rust-networky-io-read_json_nodelink_str/) (Rust): Read a NetworkX node-link JSON document from a string slice.
+- [networky_io::write_json_nodelink](/api/rust-networky-io-write_json_nodelink/) (Rust): Write a GraphData in canonical NetworkX 3.5+ JSON node-link format ("edges" key, pretty-printed with sorted attribute keys).
+- [networky_io::write_json_nodelink_with_options](/api/rust-networky-io-write_json_nodelink_with_options/) (Rust): Write a GraphData in NetworkX JSON node-link format with custom JsonNodeLinkOptions, streaming directly to the writer without building an intermediate JSON DOM.
+- [networky_io::write_json_nodelink_string](/api/rust-networky-io-write_json_nodelink_string/) (Rust): Serialize a GraphData to a canonical NetworkX JSON node-link String.
+
+### Matrix Market
+
+- [networky_io::read_mtx](/api/rust-networky-io-read_mtx/) (Rust): Read a Matrix Market (.mtx) graph from any reader.
+- [networky_io::read_mtx_str](/api/rust-networky-io-read_mtx_str/) (Rust): Read a Matrix Market (.mtx) graph from a string slice.
+- [networky_io::write_mtx](/api/rust-networky-io-write_mtx/) (Rust): Write a GraphData in canonical Matrix Market coordinate format.
+- [networky_io::write_mtx_string](/api/rust-networky-io-write_mtx_string/) (Rust): Serialize a GraphData to a canonical Matrix Market String.
+
+### Pajek
+
+- [networky_io::read_pajek](/api/rust-networky-io-read_pajek/) (Rust): Read a Pajek .net file from any reader.
+- [networky_io::read_pajek_str](/api/rust-networky-io-read_pajek_str/) (Rust): Read a Pajek .net graph from a string slice.
+- [networky_io::write_pajek](/api/rust-networky-io-write_pajek/) (Rust): Write a GraphData in canonical Pajek .net format.
+- [networky_io::write_pajek_string](/api/rust-networky-io-write_pajek_string/) (Rust): Serialize a GraphData to a canonical Pajek .net String.

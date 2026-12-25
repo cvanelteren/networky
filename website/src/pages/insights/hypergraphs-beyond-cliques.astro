@@ -1,0 +1,434 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro'
+import { withBase } from '../../lib/url'
+
+const essays = [
+  { href: '/insights/centrality-disagreement', label: 'Centrality is not one thing' },
+  { href: '/insights/hypergraphs-beyond-cliques', label: 'Pairwise projections' },
+  { href: '/insights/layouts-and-illusions', label: 'Reading layouts' },
+] as const
+
+const headings = [
+  { slug: 'experiment', text: 'Interactive comparison' },
+  { slug: 'shared-room', text: 'Who shared a room?' },
+  { slug: 'overlap', text: 'How much overlap counts?' },
+]
+---
+
+<DocsLayout
+  title="Why Pairwise Projections Destroy Group Structure"
+  seoTitle="Why Pairwise Projections Destroy Group Structure | Networky Insights"
+  description="Two meetings and five private conversations leave the same five pairs."
+  section="Guide"
+  tone="guide"
+  headings={headings}
+  wide={true}
+>
+  <nav class="plt-crumb-bar plt-wide" aria-label="Breadcrumb">
+    <a href={withBase('/insights')}>Insights</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Why Pairwise Projections Destroy Group Structure</span>
+  </nav>
+
+  <nav class="plt-essay-switch plt-wide" aria-label="Insights essays">
+    <a href={withBase('/insights')}>All insights</a>
+    {
+      essays.map((e) => (
+        <a
+          href={withBase(e.href)}
+          aria-current={e.href === '/insights/hypergraphs-beyond-cliques' ? 'page' : undefined}
+        >
+          {e.label}
+        </a>
+      ))
+    }
+  </nav>
+
+  <h2 id="experiment">Interactive comparison</h2>
+  <p>
+    Switch between the original group events and their clique projection, or adjust the minimum
+    shared-member overlap <em>s</em> required to walk from one event to the next.
+  </p>
+
+  <figure class="plt-showcase-plate plt-wide" data-hg-plate>
+    <div class="plt-exp-bar">
+      <div class="plt-exp-choices" role="group" aria-label="Representation mode">
+        <button type="button" aria-pressed="true">Group events</button>
+        <button type="button" aria-pressed="false">Clique projection</button>
+      </div>
+      <label class="plt-exp-picker">
+        <span>Shared members</span>
+        <select id="threshold" class="plt-exp-select">
+          <option value="1">At least 1</option>
+          <option value="2" selected>At least 2</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="plt-hg-pairs">
+      {
+        ['Two meetings', 'Five conversations'].map((name, k) => (
+          <div class="plt-hg-panel">
+            <h3>{name}</h3>
+            <svg viewBox="0 0 370 204" aria-label={name} role="img">
+              {!k && (
+                <g class="events" stroke-width="42" stroke-linejoin="round">
+                  <polygon
+                    points="63,102 185,38 185,166"
+                    fill="var(--teal)"
+                    stroke="var(--teal)"
+                    opacity=".37"
+                  />
+                  <polygon
+                    points="307,102 185,38 185,166"
+                    fill="var(--amber)"
+                    stroke="var(--amber)"
+                    opacity=".47"
+                  />
+                </g>
+              )}
+              {[
+                'M63 102 185 38',
+                'M63 102 185 166',
+                'M185 38V166',
+                'M185 38 307 102',
+                'M185 166 307 102',
+              ].map((d, i) => (
+                <path
+                  class:list={['tie', { dyad: k }]}
+                  d={d}
+                  stroke={
+                    ['var(--teal)', 'var(--blue)', 'var(--rust)', 'var(--amber)', 'var(--violet)'][i]
+                  }
+                />
+              ))}
+              {[
+                [63, 102],
+                [185, 38],
+                [185, 166],
+                [307, 102],
+              ].map(([x, y], i) => (
+                <g>
+                  <circle cx={x} cy={y} r="16" fill="var(--ink)" />
+                  <text x={x} y={y + 6} text-anchor="middle" fill="var(--bg)">
+                    {'ABCD'[i]}
+                  </text>
+                </g>
+              ))}
+            </svg>
+            <div class="font-mono plt-hg-members" />
+            <p class="plt-hg-components" />
+          </div>
+        ))
+      }
+    </div>
+
+    <figcaption id="result" class="plt-showcase-caption" aria-live="polite"></figcaption>
+  </figure>
+
+  <h2 id="shared-room">Who shared a room?</h2>
+  <p>
+    B appears in two meetings or three private conversations. Either way, B has three neighbors.
+    The projection loses the guest lists.
+  </p>
+
+  <h2 id="overlap">How much overlap counts?</h2>
+  <p>
+    In an edge <em>s</em>-walk, consecutive events share at least <em>s</em> people. B and C link
+    the meetings at two. At one, even the private conversations form a connected chain.
+  </p>
+  <p>
+    Counting repeated pairs distinguishes these records. But one meeting of ABC and separate
+    conversations AB, AC and BC still give one count per pair. See real multi-party hypergraph
+    incidence layouts on the <a href={withBase('/layouts#hypergraphs')}>Layout atlas</a>.
+  </p>
+
+  <nav class="plt-pager plt-wide" aria-label="Essay navigation">
+    <a rel="prev" class="plt-pager-link" href={withBase('/insights/centrality-disagreement')}>
+      <span class="plt-pager-dir">Previous</span>
+      <span class="plt-pager-label">Centrality Is Not One Thing</span>
+    </a>
+    <a rel="next" class="plt-pager-link" href={withBase('/insights/layouts-and-illusions')}>
+      <span class="plt-pager-dir">Next</span>
+      <span class="plt-pager-label">Reading Layouts Without Fooling Yourself</span>
+    </a>
+  </nav>
+</DocsLayout>
+
+<script>
+  const plate = document.querySelector<HTMLElement>('[data-hg-plate]')!
+  const buttons = plate.querySelectorAll<HTMLButtonElement>('.plt-exp-choices button')
+  const threshold = document.querySelector<HTMLSelectElement>('#threshold')!
+  let projected = false
+
+  function render() {
+    plate.classList.toggle('projected', projected)
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(Boolean(i) === projected)))
+    const two = threshold.value === '2'
+    plate
+      .querySelectorAll('.plt-hg-members')
+      .forEach((el, i) => (el.textContent = projected || i ? 'AB / AC / BC / BD / CD' : 'ABC / BCD'))
+    plate
+      .querySelectorAll('.plt-hg-components')
+      .forEach(
+        (el, i) =>
+          (el.textContent = projected
+            ? '5 edges — 4 people'
+            : i && two
+              ? '5 event components'
+              : '1 event component'),
+      )
+    document.querySelector('#result')!.textContent = projected
+      ? 'Same five pairs. The event lists are lost.'
+      : two
+        ? 'Only the meetings share two participants, B and C.'
+        : 'A single shared person suffices to connect events in both records.'
+    threshold.disabled = projected
+  }
+
+  threshold.onchange = render
+  buttons.forEach((b, i) => {
+    b.onclick = () => {
+      projected = !!i
+      render()
+    }
+  })
+  render()
+</script>
+
+<style>
+  .plt-crumb-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 1rem;
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  .plt-crumb-bar a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: var(--accent-border);
+    text-underline-offset: 0.22em;
+  }
+
+  .plt-essay-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+    margin: 0 0 1.75rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+  }
+
+  .plt-essay-switch a {
+    padding: 0.3rem 0.78rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--bg-elevated);
+    color: var(--ink-muted);
+    text-decoration: none !important;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+
+  .plt-essay-switch a:hover {
+    color: var(--ink);
+    border-color: var(--ink-muted);
+  }
+
+  .plt-essay-switch a[aria-current='page'] {
+    color: var(--ink);
+    border-color: var(--page-accent-border);
+    background: var(--page-accent-soft);
+  }
+
+  .plt-showcase-plate {
+    margin: 1.25rem 0 2rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    overflow: hidden;
+  }
+
+  .plt-exp-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .plt-exp-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+  }
+
+  .plt-exp-choices button {
+    padding: 0.32rem 0.85rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--bg);
+    color: var(--ink-muted);
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+
+  .plt-exp-choices button:hover {
+    color: var(--ink);
+    border-color: var(--ink-muted);
+  }
+
+  .plt-exp-choices button[aria-pressed='true'] {
+    color: var(--ink);
+    border-color: var(--page-accent-border);
+    background: var(--page-accent-soft);
+  }
+
+  .plt-exp-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  .plt-exp-select {
+    padding: 0.4rem 0.65rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+
+  .plt-hg-pairs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .plt-hg-panel {
+    padding: 1rem;
+    text-align: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  .plt-hg-panel h3 {
+    margin: 0 0 0.45rem !important;
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    font-weight: 400;
+    color: var(--ink);
+  }
+
+  .plt-hg-panel svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0 auto 0.5rem;
+  }
+
+  .tie {
+    display: none;
+  }
+
+  .dyad {
+    display: block;
+    stroke-width: 16;
+    opacity: 0.65;
+  }
+
+  .projected .tie {
+    display: block;
+    stroke: var(--ink);
+    stroke-width: 2;
+    opacity: 1;
+  }
+
+  .projected .events {
+    display: none;
+  }
+
+  .plt-hg-members {
+    margin-bottom: 0.25rem;
+    font-size: 0.8rem;
+    color: var(--ink-secondary);
+  }
+
+  .plt-hg-components {
+    margin: 0 !important;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+  }
+
+  .plt-showcase-caption {
+    padding: 0.7rem 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  .plt-pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 3rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .plt-pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    justify-self: start;
+    color: var(--ink);
+    text-decoration: none !important;
+  }
+
+  .plt-pager-link[rel='next'] {
+    grid-column: 2;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .plt-pager-dir {
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+  }
+
+  .plt-pager-label {
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    line-height: 1.3;
+  }
+
+  .plt-pager-link:hover .plt-pager-label {
+    color: var(--page-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (max-width: 680px) {
+    .plt-hg-pairs {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 0.85rem;
+    }
+
+    .plt-hg-panel svg {
+      max-width: 270px;
+    }
+  }
+</style>

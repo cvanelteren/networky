@@ -1,0 +1,71 @@
+---
+import {highlight} from '../lib/highlight'
+import Icon from './Icon.astro'
+interface Props {
+  python: string
+  rust: string
+  install?: boolean
+}
+const { python, rust, install = false } = Astro.props
+const langs = install ? ['Python', 'Rust'] : ['Rust', 'Python']
+---
+
+<div class:list={['codebox', { install }]}>
+  <div class="line">
+    <div class="choices">
+      {
+        langs.map((lang, i) => (
+          <button data-lang={lang} aria-pressed={i === 0}>
+            {lang}
+          </button>
+        ))
+      }
+    </div>
+    {install && <span class="mono">v0.1.0 preview</span>}
+  </div>
+  <div class="snippet">
+    <!-- prettier-ignore -->
+    {
+      langs.map((lang, i) => (
+        <Fragment set:html={highlight(lang==='Python'?python:rust,install?'bash':lang.toLowerCase(),{tab:lang,hidden:i!==0})}/>
+      ))
+    }
+    <button class="copy" aria-label="Copy code" title="Copy code"
+      ><Icon name="copy" /><Icon name="check" /><span role="status"></span></button>
+  </div>
+</div>
+<script>
+  for (const box of document.querySelectorAll('.codebox')) {
+    const tabs = box.querySelectorAll<HTMLButtonElement>('button[data-lang]')
+    tabs.forEach(
+      (tab) =>
+        (tab.onclick = () => {
+          tabs.forEach((b) => b.setAttribute('aria-pressed', String(b === tab)))
+          box
+            .querySelectorAll('pre')
+            .forEach(
+              (p) => (p.hidden = p.firstElementChild?.getAttribute('data-code') !== tab.dataset.lang),
+            )
+        }),
+    )
+    const copy = box.querySelector<HTMLButtonElement>('.copy')!
+    copy.onclick = async () => {
+      const code = box.querySelector('pre:not([hidden]) code')!
+      try {
+        await navigator.clipboard.writeText(code.textContent!)
+        copy.classList.add('copied')
+        copy.querySelector('span')!.textContent = 'Copied'
+      } catch {
+        const range = document.createRange()
+        range.selectNodeContents(code)
+        getSelection()?.removeAllRanges()
+        getSelection()?.addRange(range)
+        copy.querySelector('span')!.textContent = 'Select and copy'
+      }
+      setTimeout(() => {
+        copy.classList.remove('copied')
+        copy.querySelector('span')!.textContent = ''
+      }, 1700)
+    }
+  }
+</script>

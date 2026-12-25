@@ -1,0 +1,517 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro'
+import PageCode from '../components/PageCode.astro'
+import { withBase } from '../lib/url'
+import charts from '../data/benchmark-charts.json'
+import results from '../../public/benchmarks/results.json'
+
+const headings = [
+  { slug: 'headline-results', text: 'Summary' },
+  { slug: 'comparison', text: 'Timing curves' },
+  { slug: 'summary', text: 'Timing table' },
+  { slug: 'matrix', text: 'All measurements' },
+  { slug: 'method', text: 'Method' },
+  { slug: 'repeat', text: 'Run the benchmark' },
+  { slug: 'faq', text: 'Benchmark FAQ' },
+]
+
+const tasks = ['Betweenness', 'PageRank', 'Closeness', 'Triangles', 'Core number'] as const
+const rows = (task: string) => results.rows.filter((row) => row.task === task)
+const last = (task: string) => rows(task).at(-1)!
+const format = (ms: number) =>
+  Number(ms.toPrecision(ms >= 1000 ? 4 : 3)).toLocaleString('en-US', { maximumFractionDigits: 6 })
+const ratio = (r: (typeof results.rows)[number]) => (r.networkx / r.networky).toFixed(1) + '×'
+const notes = {
+  Betweenness:
+    'Exact, normalized scores for every node. The endpoints of a path receive no credit.',
+  PageRank:
+    'Both solvers use damping 0.85 and stop when the total absolute change falls below the node count times 0.00000001.',
+  Closeness: 'Every node acts as a source. Each score uses unweighted shortest-path distances.',
+  Triangles:
+    'Count the triangles incident to each node. A triangle contributes to all three participants.',
+  'Core number': 'Each node receives the largest minimum degree of a core that contains it.',
+}
+const { versions: v, seed, repeats } = results
+const largest = last('Betweenness')
+const summaryRows = [
+  {
+    metric: ratio(last('Closeness')),
+    text: `All-pairs closeness centrality on 1,024 nodes (${largest.edges.toLocaleString('en-US')} edges). Networky takes ${format(last('Closeness').networky)} ms and NetworkX takes ${format(last('Closeness').networkx)} ms.`,
+  },
+  {
+    metric: ratio(last('Core number')),
+    text: `Core number decomposition on 1,024 nodes. Networky takes ${format(last('Core number').networky)} ms and NetworkX takes ${format(last('Core number').networkx)} ms.`,
+  },
+  {
+    metric: ratio(last('Betweenness')),
+    text: `Exact normalized betweenness on 1,024 nodes. Networky takes ${format(last('Betweenness').networky)} ms and NetworkX takes ${format(last('Betweenness').networkx)} ms.`,
+  },
+  {
+    metric: ratio(last('PageRank')),
+    text: `PageRank (damping 0.85) on 1,024 nodes. Networky takes ${format(last('PageRank').networky)} ms and NetworkX takes ${format(last('PageRank').networkx)} ms.`,
+  },
+  {
+    metric: ratio(last('Triangles')),
+    text: `Triangle counts on 1,024 nodes. Networky takes ${format(last('Triangles').networky)} ms and NetworkX takes ${format(last('Triangles').networkx)} ms.`,
+  },
+  {
+    metric: `< ${Math.ceil(Math.max(...tasks.map((t) => last(t).networky)))} ms`,
+    text: `Every measured workload at 1,024 nodes finishes in Networky under ${Math.ceil(Math.max(...tasks.map((t) => last(t).networky)))} ms, with all 25 node-level comparisons matching within 1e-7 relative tolerance.`,
+  },
+]
+const run = `python -m pip install networkx==${v.networkx} numpy==${v.numpy} scipy==${v.scipy}
+python measure.py > results.json`
+
+const benchFaq = [
+  {
+    q: 'Do these ratios apply to my network?',
+    a: 'These are sparse, connected graphs from one generator. Component sizes, degree distribution and density can all change the cost of a traversal. Very short calls are also sensitive to timer noise.',
+  },
+  {
+    q: 'Why does PageRank look different?',
+    a: 'NetworkX builds a SciPy sparse representation inside its PageRank call. That work is timed. Networky can reuse its existing adjacency rows. Both allow up to 1,000 iterations.',
+  },
+  {
+    q: 'Why leave out layouts?',
+    a: 'Two drawings can take similar time and preserve very different distances. The layout atlas compares stress, crossings and angular resolution directly.',
+    link: { href: '/layouts/', label: 'Open the layout atlas' },
+  },
+]
+const benchFaqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: benchFaq.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: item.a,
+    },
+  })),
+}
+
+// Keep the generated curves and their key together when the image opens in the lightbox.
+function chartSource(task: keyof typeof charts) {
+  const curve = charts[task]
+    .replace('width="', 'x="8" y="27" width="')
+    .replace(/(width|height)="([\d.]+)pt"/g, '$1="$2"')
+    .replaceAll('var(--mist)', '#d4d7d4')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 248" width="960" height="744">
+    <rect width="320" height="248" fill="#16212a"/>
+    <g fill="#d4d7d4" font-family="Inter, Arial, sans-serif" font-size="10">
+      <path d="M75 14h22" stroke="#5cdbc0" stroke-width="1.5"/>
+      <rect x="83" y="11" width="6" height="6" fill="#5cdbc0"/>
+      <text x="102" y="17">Networky</text>
+      <path d="M171 14h22" stroke="#f4b65b" stroke-width="1.5"/>
+      <path d="M182 10l4 4-4 4-4-4z" fill="#f4b65b"/>
+      <text x="198" y="17">NetworkX</text>
+    </g>
+    ${curve}
+  </svg>`
+  return 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64')
+}
+---
+
+<DocsLayout
+  title="Benchmarks"
+  seoTitle="Networky vs NetworkX benchmarks | Networky"
+  description={`Compare Networky and NetworkX on five graph algorithms from 64 to 1,024 nodes. On the largest graph, Networky computes exact betweenness in ${format(largest.networky)} ms, a ${ratio(largest)} speedup over NetworkX.`}
+  keywords="networky benchmarks, networkx, betweenness, graph algorithms, Python, Rust"
+  jsonLd={benchFaqLd}
+  section="Performance"
+  tone="advanced"
+  headings={headings}
+  wide={true}
+>
+  <h2 id="headline-results">Summary</h2>
+  <p>
+    Each measurement times one Python call on an undirected Barabási–Albert graph already loaded in
+    memory, including creation of the native Python return value. We report the median wall time
+    across {repeats} alternating calls after 1 warmup run, with seed{' '}
+    {seed} and single-threaded execution.
+  </p>
+
+  <table class="plt-bm-summary plt-wide">
+    <tbody>
+      {
+        summaryRows.map((item) => (
+          <tr>
+            <th scope="row">{item.metric}</th>
+            <td>{item.text}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+
+  <h2 id="comparison">Timing curves</h2>
+  <p>
+    Select a workload to compare Networky {v.networky} and NetworkX {v.networkx} from 64 to 1,024 nodes.
+    The time axis is logarithmic.
+  </p>
+
+  <div class="plt-bm-panel plt-wide" data-bm-root>
+    <div class="plt-bm-tabs" role="tablist" aria-label="Workload">
+      {
+        tasks.map((task, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={'task-' + i}
+            aria-controls={'timing-' + i}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            tabindex={i === 0 ? 0 : -1}
+            class:list={['plt-bm-tab', { 'is-active': i === 0 }]}
+            data-bm-fmt={i}
+            data-task={i}
+          >
+            {task}
+          </button>
+        ))
+      }
+    </div>
+    {
+      tasks.map((task, i) => {
+        const row = last(task)
+        const src = chartSource(task)
+        return (
+          <figure
+            class="plt-bm-figure"
+            role="tabpanel"
+            aria-labelledby={'task-' + i}
+            id={'timing-' + i}
+            data-bm-view={i}
+            hidden={i !== 0}
+          >
+            <img
+              src={src}
+              alt={
+                task + ' median wall time in milliseconds by node count for Networky and NetworkX'
+              }
+              width="960"
+              height="744"
+              loading={i === 0 ? 'eager' : 'lazy'}
+              class="plt-bm-svg"
+            />
+            <figcaption class="plt-bm-caption">
+              {notes[task]} At 1,024 nodes Networky takes {format(row.networky)} ms and NetworkX
+              takes {format(row.networkx)} ms ({ratio(row)}).{' '}
+              <a href={'#measure-' + i}>See all five sizes</a> or{' '}
+              <a href={src} download={task + '.svg'}>download SVG</a>.
+            </figcaption>
+          </figure>
+        )
+      })
+    }
+  </div>
+
+  <h2 id="summary">Timing table</h2>
+  <p>
+    Median wall time in milliseconds on the largest graph ({largest.nodes.toLocaleString('en-US')}{
+      ' '
+    }
+    nodes, {largest.edges.toLocaleString('en-US')} edges). Lower elapsed times are better. Ratios use
+    unrounded times.
+  </p>
+
+  <div class="plt-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Workload</th>
+          <th>Networky</th>
+          <th>NetworkX</th>
+          <th>Speedup</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          tasks.map((task, i) => {
+            const r = last(task)
+            return (
+              <tr>
+                <th scope="row">
+                  <a href={'#measure-' + i}>{task}</a>
+                </th>
+                <td class="font-mono">{format(r.networky)} ms</td>
+                <td class="font-mono">{format(r.networkx)} ms</td>
+                <td class="font-mono">{ratio(r)}</td>
+              </tr>
+            )
+          })
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="matrix">All measurements</h2>
+  <p>
+    Each table lists all five graph sizes from 64 to 1,024 nodes.{' '}
+    <a href={withBase('/benchmarks/results.json')} download>Download the raw samples</a> for the full
+    spread across runs.
+  </p>
+
+  {
+    tasks.map((task, i) => (
+      <div class="plt-wide" id={'measure-' + i}>
+        <h3>{task}</h3>
+        <div class="plt-table-wrap">
+          <table aria-label={task + ' timings in milliseconds'}>
+            <thead>
+              <tr>
+                <>
+                  <th>Nodes</th>
+                  <th>Edges</th>
+                  <th>Networky (ms)</th>
+                  <th>NetworkX (ms)</th>
+                  <th>Ratio</th>
+                </>
+              </tr>
+            </thead>
+            <tbody>
+              {rows(task).map((r) => (
+                <tr>
+                  <th scope="row" class="font-mono">
+                    {r.nodes}
+                  </th>
+                  <td class="font-mono">{r.edges}</td>
+                  <td class="font-mono">{format(r.networky)}</td>
+                  <td class="font-mono">{format(r.networkx)}</td>
+                  <td class="font-mono">{ratio(r)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ))
+  }
+
+  <h2 id="method">Method</h2>
+  <p>
+    We generated one undirected Barabási–Albert graph per size with NetworkX, attaching three edges
+    per new node with seed {seed}. Networky received the same edge list and integer node IDs. The
+    two libraries ran in the same process, with numerical libraries and Rayon limited to one thread.
+  </p>
+  <p>
+    One untimed call warmed up each implementation. Before measuring, the script compared every
+    node’s result with relative tolerance <code>1e-7</code> and absolute tolerance{' '}
+    <code>1e-10</code>. All 25 comparisons passed.
+  </p>
+  <p>
+    Each timed call includes the algorithm and creation of its native Python result, an array for
+    Networky or a dictionary for NetworkX. The order alternated over six rounds. Imports, graph
+    construction, correctness checks and result cleanup fall outside the timer.
+  </p>
+  <p>
+    Python {v.python} / Networky {v.networky} release wheel / NetworkX {v.networkx} / NumPy{' '}
+    {v.numpy} / SciPy {v.scipy}
+  </p>
+
+  <h2 id="repeat">Run the benchmark</h2>
+  <p>
+    In a fresh environment,{' '}
+    <a href={withBase('/getting-started/#install')}>install Networky</a> and{' '}
+    <a download href={withBase('/benchmarks/measure.py')}>download measure.py</a>. Run these
+    commands in the download directory.
+  </p>
+  <PageCode tabs={[{ label: 'bash', lang: 'bash', code: run }]} />
+  <p>
+    For a comparison on your own data, replace the graph generator and use consecutive node IDs
+    starting at zero. Keep the correctness check before the timing loop.
+  </p>
+
+  <h2 id="faq">Benchmark FAQ</h2>
+  <dl class="plt-bm-faq">
+    {
+      benchFaq.map((item) => (
+        <div class="plt-bm-faq-item">
+          <dt>{item.q}</dt>
+          <dd>
+            {item.a}
+            {item.link && (
+              <>
+                {' '}
+                <a href={withBase(item.link.href)}>{item.link.label}</a>.
+              </>
+            )}
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+</DocsLayout>
+
+<script is:inline>
+  ;(() => {
+    const root = document.querySelector('[data-bm-root]')
+    if (!root) return
+    const tabs = Array.from(root.querySelectorAll('[data-bm-fmt]'))
+    const views = Array.from(root.querySelectorAll('[data-bm-view]'))
+    tabs.forEach((tab) => {
+      tab.addEventListener('keydown', (event) => {
+        if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+        event.preventDefault()
+        const step = event.key === 'ArrowRight' ? 1 : -1
+        const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length]
+        next.focus()
+        next.click()
+      })
+      tab.addEventListener('click', () => {
+        const fmt = tab.dataset.bmFmt
+        tabs.forEach((t) => {
+          const on = t === tab
+          t.tabIndex = on ? 0 : -1
+          t.classList.toggle('is-active', on)
+          t.setAttribute('aria-selected', on ? 'true' : 'false')
+        })
+        views.forEach((v) => {
+          v.hidden = v.dataset.bmView !== fmt
+        })
+      })
+    })
+  })()
+</script>
+
+<style>
+  .plt-bm-summary {
+    width: 100%;
+    margin: 1.25rem 0 2.25rem;
+    border-collapse: collapse;
+    border-top: 1px solid var(--border-strong);
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .plt-bm-summary th,
+  .plt-bm-summary td {
+    padding: 0.7rem 0.75rem 0.7rem 0;
+    border-bottom: 1px solid var(--border);
+    vertical-align: baseline;
+    text-align: left;
+  }
+
+  .plt-bm-summary tr:last-child th,
+  .plt-bm-summary tr:last-child td {
+    border-bottom: none;
+  }
+
+  .plt-bm-summary th {
+    width: 8.5rem;
+    font-family: var(--font-serif);
+    font-size: 1.35rem;
+    font-weight: 400;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+
+  .plt-bm-summary td {
+    font-size: 0.92rem;
+    color: var(--ink-muted);
+    line-height: 1.55;
+  }
+
+  .plt-bm-panel,
+  .plt-bm-plate {
+    margin: 1.25rem 0 2.5rem;
+    border: 1px solid var(--border);
+  }
+
+  .plt-bm-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 0;
+    column-gap: 1.25rem;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .plt-bm-tab {
+    padding: 0.6rem 0 0.5rem;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+
+  .plt-bm-tab:hover {
+    color: var(--ink);
+  }
+
+  .plt-bm-tab.is-active {
+    border-bottom-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .plt-bm-figure {
+    margin: 0;
+  }
+
+  .plt-bm-figure[hidden] {
+    display: none;
+  }
+
+  .plt-bm-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: var(--bg-elevated);
+  }
+
+  @media (min-width: 640px) {
+    .plt-bm-svg {
+      aspect-ratio: 860 / 435;
+      object-fit: contain;
+    }
+  }
+
+  .plt-bm-caption {
+    padding: 0.65rem 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  .plt-bm-caption a {
+    color: var(--ink-muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .plt-bm-caption a:hover {
+    color: var(--ink);
+  }
+
+  .plt-bm-faq {
+    margin: 1.25rem 0 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+
+  .plt-bm-faq-item {
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .plt-bm-faq-item:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .plt-bm-faq-item dt {
+    font-family: var(--font-serif);
+    font-size: 1.12rem;
+    color: var(--ink);
+    margin: 0 0 0.3rem;
+  }
+
+  .plt-bm-faq-item dd {
+    margin: 0;
+    color: var(--ink-muted);
+    line-height: 1.62;
+  }
+</style>

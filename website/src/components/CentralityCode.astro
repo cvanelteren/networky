@@ -1,0 +1,166 @@
+---
+import Icon from './Icon.astro'
+import { highlight } from '../lib/highlight'
+
+interface Props {
+  rust: string
+  python: string
+}
+
+const { rust, python } = Astro.props
+const examples = [
+  ['Rust', highlight(rust, 'rust')],
+  ['Python', highlight(python, 'python')],
+] as const
+---
+
+<div class="plt-ct-code plt-wide" data-no-copy>
+  {
+    examples.map(([lang, html]) => (
+      <figure class="plt-ct-pane">
+        <figcaption class="plt-ct-bar">
+          <span>{lang}</span>
+          <button type="button" class="plt-ct-copy" aria-label={'Copy ' + lang + ' code'}>
+            <Icon name="copy" />
+            <Icon name="check" />
+            <span class="plt-ct-copy-label">Copy</span>
+          </button>
+        </figcaption>
+        <div class="plt-ct-pre-wrap" set:html={html} />
+      </figure>
+    ))
+  }
+</div>
+
+<script>
+  for (const pane of document.querySelectorAll('.plt-ct-code .plt-ct-pane')) {
+    const button = pane.querySelector<HTMLButtonElement>('.plt-ct-copy')
+    const label = pane.querySelector<HTMLSpanElement>('.plt-ct-copy-label')
+    if (!button || !label) continue
+    button.addEventListener('click', async () => {
+      const code = pane.querySelector('pre code')
+      if (!code) return
+      try {
+        await navigator.clipboard.writeText((code.textContent ?? '').trimEnd())
+        button.classList.add('is-copied')
+        label.textContent = 'Copied'
+      } catch {
+        const range = document.createRange()
+        range.selectNodeContents(code)
+        getSelection()?.removeAllRanges()
+        getSelection()?.addRange(range)
+        label.textContent = 'Selected'
+      }
+      setTimeout(() => {
+        button.classList.remove('is-copied')
+        label.textContent = 'Copy'
+      }, 1600)
+    })
+  }
+</script>
+
+<style is:global>
+  .plt-ct-code {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 1.25rem 0 2rem;
+  }
+
+  .plt-ct-pane {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-code);
+    overflow: hidden;
+  }
+
+  .plt-ct-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.45rem 0.75rem 0.45rem 0.95rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-elevated);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+  }
+
+  .plt-ct-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-size: 0.74rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 140ms ease, border-color 140ms ease;
+  }
+
+  .plt-ct-copy:hover,
+  .plt-ct-copy.is-copied {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .plt-ct-copy .icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .plt-ct-copy .icon.check,
+  .plt-ct-copy.is-copied .icon.copy {
+    display: none;
+  }
+
+  .plt-ct-copy.is-copied .icon.check {
+    display: inline-block;
+    color: var(--accent);
+  }
+
+  .plt-ct-pre-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .plt-ct-code pre.astro-code {
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 1.05rem 1.2rem;
+    flex: 1;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.62;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .plt-ct-code .astro-code,
+  .plt-ct-code .astro-code span {
+    color: var(--shiki-dark) !important;
+  }
+
+  @media (max-width: 800px) {
+    .plt-ct-code {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .plt-ct-code pre.astro-code {
+      font-size: 0.78rem;
+      padding: 0.9rem 1rem;
+    }
+  }
+</style>

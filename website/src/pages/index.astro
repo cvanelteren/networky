@@ -1,0 +1,657 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import GalleryData from "../components/GalleryData.astro";
+import HeroGraph from "../components/HeroGraph.astro";
+import Icon from "../components/Icon.astro";
+import triples from "../components/triples.json";
+import benchmarks from "../../public/benchmarks/results.json";
+import { graphs } from "../lib/data";
+import { draw, fit } from "../lib/graph";
+import { highlight } from "../lib/highlight";
+import { GUIDE_NAV, TOP_NAV } from "../lib/navigation";
+import { networky } from "../lib/pageSnippets";
+import { withBase } from "../lib/url";
+import "../styles/landing.css";
+
+const [firstTopNav, ...restTopNav] = TOP_NAV;
+const year = new Date().getFullYear();
+const repo = "https://github.com/cvanelteren/networky";
+const crate = "https://crates.io/crates/networky-rs";
+
+const install = [
+  { label: "cargo", command: "cargo add networky-rs" },
+  { label: "pip", command: 'pip install "git+https://github.com/cvanelteren/networky.git"' },
+];
+
+const art = (index: number, layout: string, options = {}) => {
+  const graph = graphs[index];
+  return draw(graph, fit(graph.positions[layout], 320, 240, 26), {
+    w: 320,
+    h: 240,
+    size: 0.62,
+    ...options,
+  });
+};
+
+// Shade each triple, then draw its members on top.
+const hyperArt = () => {
+  const points = fit(triples.positions.incidence, 320, 240, 26);
+  const hues = ["teal", "amber", "blue", "rust"];
+  const hue = (node: number) => `var(--${hues[triples.groups[node] % hues.length]})`;
+  const faces = triples.members
+    .map(
+      (members) =>
+        `<polygon points="${members.map((i) => points[i].join(",")).join(" ")}" fill="${hue(members[0])}" fill-opacity=".16" stroke="${hue(members[0])}" stroke-opacity=".6"/>`,
+    )
+    .join("");
+  const nodes = points
+    .map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="4.6" fill="${hue(i)}" stroke="var(--plate)"/>`)
+    .join("");
+  return `<svg viewBox="0 0 320 240">${faces}${nodes}</svg>`;
+};
+
+const highlights = [
+  {
+    title: "Graph layouts",
+    desc: "Force-directed, stress, spectral, layered and radial layouts in 2D, plus five in 3D.",
+    href: "/layouts",
+    art: art(1, "stress_sgd"),
+  },
+  {
+    title: "Centrality",
+    desc: "Rank nodes by degree, betweenness, closeness, eigenvector, PageRank, Katz and more.",
+    href: "/centrality",
+    art: art(6, "stress_sgd", { size: 0.9, score: graphs[6].scores[1] }),
+  },
+  {
+    title: "Hypergraphs",
+    desc: "Keep group interactions intact, then project them to pairs only when you need to.",
+    href: "/insights/hypergraphs-beyond-cliques",
+    art: hyperArt(),
+  },
+  {
+    title: "Communities",
+    desc: "Find communities with Leiden and draw them as separate clusters.",
+    href: "/cookbook",
+    art: art(0, "community_ring_layout"),
+  },
+];
+
+const worksWith = [
+  { label: "Python", href: "/api", icon: "code" },
+  { label: "Rust", href: "/api", icon: "code" },
+  { label: "NetworkX", href: "/migration#convert", icon: "swap" },
+  { label: "GraphML", href: "/cookbook", icon: "copy" },
+  { label: "GEXF", href: "/cookbook", icon: "copy" },
+  { label: "GML", href: "/cookbook", icon: "copy" },
+  { label: "Pajek", href: "/cookbook", icon: "copy" },
+  { label: "DOT", href: "/cookbook", icon: "copy" },
+  { label: "JSON", href: "/cookbook", icon: "copy" },
+  { label: "CSV", href: "/cookbook", icon: "copy" },
+] as const;
+
+const measures = [
+  { title: "Degree", desc: "Counts direct neighbours. The quickest way to find hubs." },
+  { title: "Betweenness", desc: "Measures how often a node lies on the shortest paths between others." },
+  { title: "Closeness", desc: "Scores a node higher when its paths to everyone else are short." },
+  { title: "Eigenvector", desc: "Gives more weight to neighbours that are well connected themselves." },
+  { title: "PageRank", desc: "Follows a random walk along the links and counts how often it visits." },
+].map((item) => ({ ...item, href: `#example-${item.title.toLowerCase()}`, example: true }));
+measures.push({
+  title: "Coreness",
+  desc: "Peels away weakly connected nodes to find the densest part of the network.",
+  href: withBase("/centrality/coreness"),
+  example: false,
+});
+
+const largest = Math.max(...benchmarks.rows.map((row) => row.nodes));
+const comparisons = ["Betweenness", "Closeness", "PageRank"].map((task) => {
+  const row = benchmarks.rows.find((item) => item.task === task && item.nodes === largest)!;
+  return { ...row, ratio: row.networkx / row.networky };
+});
+const ms = (value: number) =>
+  value >= 1000
+    ? `${value.toLocaleString("en-US", { maximumFractionDigits: 0 })} ms`
+    : `${value.toFixed(value < 1 ? 2 : 1)} ms`;
+
+const quickstart = [
+  {
+    id: "centrality",
+    label: "Centrality",
+    summary: "Four centrality measures on Zachary’s Karate Club. Both languages call the same Rust code.",
+  },
+  {
+    id: "community",
+    label: "Communities",
+    summary: "Leiden returns the community of each node and the quality of the partition.",
+  },
+  {
+    id: "layout",
+    label: "Layouts",
+    summary: "ForceAtlas2 returns one coordinate pair per node. layout_metrics() scores the drawing.",
+  },
+  {
+    id: "hyper",
+    label: "Hypergraphs",
+    summary: "Two triples share two members, so they form a single component at s = 2.",
+  },
+  {
+    id: "io",
+    label: "Files",
+    summary: "Read an edge list, then write it as GraphML, GEXF or JSON.",
+  },
+].map((item) => ({ ...item, ...networky[item.id as keyof typeof networky] }));
+const lines = (code: string) => code.split("\n").length;
+
+const references = [
+  {
+    title: "Getting started",
+    desc: "Install Networky, build a graph, find the bridge and draw it from Python or Rust.",
+    href: "/getting-started",
+  },
+  {
+    title: "Layout atlas",
+    desc: "Compare layouts on the same network by stress, edge crossings and angular resolution.",
+    href: "/layouts",
+  },
+  {
+    title: "Centrality",
+    desc: "What each measure rewards, with a worked example and code for both languages.",
+    href: "/centrality",
+  },
+  {
+    title: "Cookbook",
+    desc: "Complete recipes in Python and Rust that you can copy and run.",
+    href: "/cookbook",
+  },
+  {
+    title: "Insights",
+    desc: "Why centrality measures disagree, what clique projections lose, and how layouts can mislead.",
+    href: "/insights",
+  },
+  {
+    title: "Migration",
+    desc: "Side-by-side translations from NetworkX and other graph libraries.",
+    href: "/migration",
+  },
+  {
+    title: "Benchmarks",
+    desc: "Timings for five tasks against NetworkX, with the script and raw results.",
+    href: "/benchmarks",
+  },
+  {
+    title: "API reference",
+    desc: "The Python and Rust APIs on one searchable page, with an example for every symbol.",
+    href: "/api",
+  },
+];
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  name: "Networky",
+  codeRepository: repo,
+  programmingLanguage: ["Rust", "Python"],
+  license: "https://www.apache.org/licenses/LICENSE-2.0",
+  version: "0.1.0",
+  author: { "@type": "Person", name: "Casper van Elteren" },
+};
+---
+
+<BaseLayout
+  title="Networky"
+  seoTitle="Networky | Network analysis in Python and Rust"
+  description="Fast network analysis and layout generator. Explore centrality, communities, hypergraphs and graph layouts with Networky."
+  jsonLd={jsonLd}
+  hideHeader={true}
+  hideFooter={true}
+>
+  <!-- Hero: network explorer on the left, copy on the right -->
+  <header class="plt-hero">
+    <nav class="plt-topnav" aria-label="Primary navigation">
+      <a href={withBase("/")} class="plt-topnav-brand">
+        <img src={withBase("/logo-dark.svg")} alt="" width="76" height="76" class="plt-topnav-logo" />
+        <span>Networky</span>
+      </a>
+
+      <div class="plt-topnav-links">
+        <a href={withBase(firstTopNav.href)}>{firstTopNav.label}</a>
+        <div class="plt-nav-dropdown" data-nav-dropdown>
+          <button
+            type="button"
+            class="plt-topnav-trigger plt-nav-dropdown-trigger"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            data-nav-dropdown-trigger
+          >
+            <span>Guides</span>
+            <svg class="plt-nav-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path
+                d="M2.5 4.25L6 7.75L9.5 4.25"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"></path>
+            </svg>
+          </button>
+          <div class="plt-nav-dropdown-menu" role="menu" aria-label="Guides" data-nav-dropdown-menu>
+            {
+              GUIDE_NAV.map((item) => (
+                <a href={withBase(item.href)} role="menuitem" class="plt-nav-dropdown-item">
+                  {item.label}
+                </a>
+              ))
+            }
+          </div>
+        </div>
+        {restTopNav.map((item) => <a href={withBase(item.href)}>{item.label}</a>)}
+      </div>
+
+      <div class="plt-topnav-actions">
+        <a href={repo} target="_blank" rel="noopener noreferrer" class="plt-topnav-ext" title="Networky on GitHub">
+          GitHub
+        </a>
+        <a href={crate} target="_blank" rel="noopener noreferrer" class="plt-topnav-ext" title="Networky on crates.io">
+          crates.io
+        </a>
+      </div>
+    </nav>
+
+    <div class="plt-hero-copy">
+      <div class="plt-hero-lockup">
+        <img src={withBase("/logo-dark.svg")} alt="" width="172" height="172" class="plt-hero-mark" />
+        <h1>Networky</h1>
+      </div>
+      <p class="plt-hero-slogan">Fast network analysis and layout generator.</p>
+
+      <div class="plt-hero-who" data-install-box>
+        <div class="plt-hero-install-row">
+          <code class="plt-hero-install-code" data-install-code>{install[0].command}</code>
+          <span class="plt-hero-install-controls">
+            {
+              install.map((item, i) => (
+                <button
+                  type="button"
+                  class:list={["plt-hero-install-mode", { "is-active": i === 0 }]}
+                  aria-pressed={i === 0 ? "true" : "false"}
+                  data-install-cmd={item.command}
+                >
+                  {item.label}
+                </button>
+              ))
+            }
+            <button type="button" class="plt-hero-install-copy" data-install-copy>Copy</button>
+          </span>
+        </div>
+      </div>
+
+      <div class="plt-hero-actions">
+        <a href={withBase("/getting-started")} class="plt-stage-btn plt-stage-btn-primary">Get started</a>
+        <a href="#gallery" class="plt-stage-btn">Explore gallery</a>
+      </div>
+    </div>
+
+    <HeroGraph />
+  </header>
+
+  <GalleryData />
+
+  <main id="main" class="plt-landing-main">
+    <section class="plt-sec plt-hl-sec" id="highlights">
+      <div class="plt-wrap">
+        <div class="plt-hl-head">
+          <h2>Built for network science</h2>
+          <a href={withBase("/layouts")} class="plt-inline-link">Browse layouts</a>
+        </div>
+        <div class="plt-hl-grid">
+          {
+            highlights.map((item) => (
+              <a href={withBase(item.href)} class="plt-hl-card">
+                <div class="plt-hl-media" aria-hidden="true" set:html={item.art} />
+                <div class="plt-hl-body">
+                  <h3>{item.title}</h3>
+                  <p>{item.desc}</p>
+                </div>
+              </a>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="plt-sec plt-hl-sec" id="gallery" aria-labelledby="gallery-title">
+      <div class="plt-wrap">
+        <div class="plt-hl-head">
+          <h2 id="gallery-title">Network gallery</h2>
+          <div class="plt-gallery-controls">
+            <span id="caption" class="plt-gallery-count" aria-live="off"></span>
+            <button type="button" id="autoplay" class="plt-stage-toggle" aria-controls="showcase">Pause</button>
+          </div>
+        </div>
+        <div class="carousel">
+          <button type="button" class="tool" id="back" aria-label="Previous showcase" aria-controls="showcase">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"></path></svg>
+          </button>
+          <div id="showcase" aria-label="Network examples" role="group"></div>
+          <button type="button" class="tool" id="forward" aria-label="Next showcase" aria-controls="showcase">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg>
+          </button>
+        </div>
+        <div class="plt-gallery-filter">
+          <div class="plt-stage-pills" role="group" aria-label="Filter network examples">
+            <button type="button" class="plt-stage-pill" data-topic="all">All</button>
+            <button type="button" class="plt-stage-pill" data-topic="0">Layouts</button>
+            <button type="button" class="plt-stage-pill" data-topic="1">Centrality ranks</button>
+            <button type="button" class="plt-stage-pill" data-topic="2">Hypergraphs</button>
+            <button type="button" class="plt-stage-pill" data-topic="3">Communities</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="plt-sec" id="overview">
+      <div class="plt-wrap plt-split plt-overview-split">
+        <div class="plt-overview-rail">
+          <h2>Overview</h2>
+          <aside class="plt-works-with" aria-label="Languages and file formats">
+            <div class="plt-works-with-tags">
+              {
+                worksWith.map((item) => (
+                  <a href={withBase(item.href)}>
+                    <Icon name={item.icon} />
+                    <span>{item.label}</span>
+                  </a>
+                ))
+              }
+            </div>
+          </aside>
+        </div>
+        <div class="plt-lead-prose">
+          <p class="plt-lead-serif">
+            Networky measures, partitions and draws networks. The algorithms are written in Rust, and
+            you can call them from Python or from Rust.
+          </p>
+          <p>
+            A <code>Network</code> stores its edges in compact arrays, so a traversal reads memory in
+            order. Pass the same graph to a centrality measure, to Leiden or to a layout. Layouts
+            return plain coordinates that you can plot with any library. A <code>Hypergraph</code>{" "}
+            keeps interactions between three or more nodes together. Leiden and the
+            force-directed layouts take a seed, so you can repeat a figure exactly.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="plt-sec" id="centrality">
+      <div class="plt-wrap plt-split">
+        <h2>Centrality</h2>
+        <div class="plt-cap-intro">
+          <p>What makes a node central? Pick a measure to resize the 400-node network above.</p>
+          <a href={withBase("/centrality")} class="plt-inline-link">All measures</a>
+        </div>
+        <div class="plt-cap-grid">
+          {
+            measures.map((item, i) => (
+              <a href={item.href} class="plt-cap-card" data-example={item.example ? i : undefined}>
+                <div class="plt-cap-icon-well" aria-hidden="true" data-measure={i} />
+                <h3>{item.title}</h3>
+                <p>{item.desc}</p>
+              </a>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="plt-sec" id="benchmarks">
+      <div class="plt-wrap plt-split">
+        <h2>Benchmarks</h2>
+        <div class="plt-cap-intro">
+          <p>
+            Median time of one Python call on a graph with {largest.toLocaleString("en-US")} nodes and{" "}
+            {comparisons[0].edges.toLocaleString("en-US")} edges, single-threaded, next to NetworkX{" "}
+            {benchmarks.versions.networkx}.
+          </p>
+          <a href={withBase("/benchmarks")} class="plt-inline-link">All benchmarks</a>
+        </div>
+        <div class="plt-bench-block">
+          <div class="plt-bench-cards">
+            {
+              comparisons.map((row) => (
+                <div class="plt-bench-card">
+                  <div class="plt-bench-head">
+                    <div>
+                      <h3>{row.task}</h3>
+                      <p class="plt-bench-sub">{row.nodes.toLocaleString("en-US")} nodes</p>
+                    </div>
+                    <div class="plt-bench-badge">
+                      <strong>{row.ratio.toFixed(1)}×</strong>
+                      <span>vs NetworkX</span>
+                    </div>
+                  </div>
+                  <div class="plt-bench-bars">
+                    {(["networky", "networkx"] as const).map((name) => (
+                      <div class="plt-bar-row">
+                        <div class="plt-bar-meta">
+                          <span class={`plt-bar-name is-${name}`}>
+                            {name === "networky" ? "Networky" : "NetworkX"}
+                          </span>
+                          <span class="plt-bar-ms font-mono">{ms(row[name])}</span>
+                        </div>
+                        <div class="plt-bar-track">
+                          <div
+                            class={`plt-bar-fill is-${name}`}
+                            style={`width: ${((100 * row[name]) / row.networkx).toFixed(2)}%`}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="plt-sec" id="api">
+      <div class="plt-wrap plt-split">
+        <h2>Quickstart</h2>
+        <div class="plt-cap-intro">
+          <p>Each tab puts a Python program next to its Rust version.</p>
+          <span class="plt-section-links">
+            <a href={withBase("/getting-started")} class="plt-inline-link">Getting started</a>
+            <a href={withBase("/api")} class="plt-inline-link">API reference</a>
+          </span>
+        </div>
+        <div class="plt-compare-shell">
+          <div class="plt-compare-tabs" role="tablist" aria-label="Quickstart examples" data-workbench-tabs>
+            {
+              quickstart.map((item, i) => (
+                <button
+                  type="button"
+                  role="tab"
+                  id={`tab-${item.id}`}
+                  aria-controls={`panel-${item.id}`}
+                  aria-selected={i === 0 ? "true" : "false"}
+                  tabindex={i === 0 ? 0 : -1}
+                  class:list={["plt-compare-tab", { "is-active": i === 0 }]}
+                  data-wb-tab={item.id}
+                >
+                  {item.label}
+                </button>
+              ))
+            }
+          </div>
+          <div class="plt-compare-stage" data-workbench-panels>
+            {
+              quickstart.map((item, i) => (
+                <div
+                  class="plt-wb-panel"
+                  role="tabpanel"
+                  id={`panel-${item.id}`}
+                  aria-labelledby={`tab-${item.id}`}
+                  data-wb-panel={item.id}
+                  hidden={i !== 0}
+                >
+                  <div class="plt-wb-frame">
+                    {(["python", "rust"] as const).map((lang) => (
+                      <div class:list={["plt-wb-pane", lang === "python" ? "is-left" : "is-right"]}>
+                        <div class="plt-wb-bar">
+                          <span class="plt-wb-lang">{lang === "python" ? "Python" : "Rust"}</span>
+                          <span class="plt-wb-lines">{lines(item[lang])} lines</span>
+                        </div>
+                        <Fragment set:html={highlight(item[lang], lang)} />
+                      </div>
+                    ))}
+                  </div>
+                  <div class="plt-wb-foot">
+                    <span>{item.summary}</span>
+                  </div>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="plt-sec" id="architecture">
+      <div class="plt-wrap plt-split">
+        <h2>Architecture</h2>
+        <div class="plt-cap-intro">
+          <p>
+            Five crates in three layers. A Rust program can depend on <code>networky-rs</code> alone and
+            add the others when it needs them.
+          </p>
+          <a href={withBase("/architecture")} class="plt-inline-link">Crate map</a>
+        </div>
+        <div class="plt-arch-frame">
+          <ol class="plt-arch-layers">
+            <li><span>L2</span>Python bindings</li>
+            <li><span>L1</span>Layouts, hypergraphs and file formats</li>
+            <li><span>L0</span>Graph storage, centrality, communities, flows and matchings</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="plt-sec" id="references">
+      <div class="plt-wrap plt-split">
+        <h2>References</h2>
+        <ol class="plt-ref-list">
+          {
+            references.map((item) => (
+              <li class="plt-ref-item">
+                <a href={withBase(item.href)} class="plt-ref-link">
+                  <h3>{item.title}</h3>
+                  <p>{item.desc}</p>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <!-- Closing band -->
+  <footer class="plt-closing">
+    <div class="plt-wrap plt-split plt-closing-main">
+      <h2>Get started</h2>
+      <div class="plt-closing-body">
+        <div class="plt-closing-mark">
+          <img src={withBase("/logo-dark.svg")} alt="" width="48" height="48" />
+          <span>Networky</span>
+        </div>
+        <p class="plt-closing-lead">
+          Install Networky, load a network and make your first layout. The atlas shows every layout on the
+          same graphs.
+        </p>
+        <div class="plt-closing-links">
+          <a href={withBase("/getting-started")}>Getting started</a>
+          {GUIDE_NAV.map((item) => <a href={withBase(item.href)}>{item.label}</a>)}
+          <a href={withBase("/migration")}>Migration</a>
+          <a href={withBase("/api")}>API</a>
+          <a href={withBase("/benchmarks")}>Benchmarks</a>
+          <a href={withBase("/architecture")}>Architecture</a>
+          <a href={withBase("/ai-policy")}>AI policy</a>
+          <a href={withBase("/llms.txt")}>llms.txt</a>
+          <a href={repo} target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href={crate} target="_blank" rel="noopener noreferrer">crates.io</a>
+          <a href="https://docs.rs/networky-rs" target="_blank" rel="noopener noreferrer">docs.rs</a>
+        </div>
+      </div>
+    </div>
+    <div class="plt-wrap plt-closing-foot">
+      <span>networky 0.1.0 - Apache-2.0 - © {year} Networky contributors</span>
+      <a href="#top">Back to top</a>
+    </div>
+  </footer>
+
+  <dialog id="card-preview" aria-labelledby="detail">
+    <div class="row">
+      <h3 id="detail"></h3>
+      <button type="button" class="tool" aria-label="Close preview">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"></path></svg>
+      </button>
+    </div>
+    <div id="preview"></div>
+    <p id="description"></p>
+  </dialog>
+
+  <script>
+    import "../components/landing.js";
+  </script>
+  <script is:inline>
+    (() => {
+      const box = document.querySelector("[data-install-box]");
+      const modes = Array.from(box.querySelectorAll("[data-install-cmd]"));
+      const code = box.querySelector("[data-install-code]");
+      const copy = box.querySelector("[data-install-copy]");
+      modes.forEach((button) => {
+        button.addEventListener("click", () => {
+          modes.forEach((mode) => {
+            mode.classList.toggle("is-active", mode === button);
+            mode.setAttribute("aria-pressed", mode === button ? "true" : "false");
+          });
+          code.textContent = button.dataset.installCmd;
+        });
+      });
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          copy.textContent = "Copied";
+        } catch {
+          getSelection().selectAllChildren(code);
+          copy.textContent = "Selected";
+        }
+        setTimeout(() => (copy.textContent = "Copy"), 1400);
+      });
+
+      const tabs = Array.from(document.querySelectorAll("[data-wb-tab]"));
+      const panels = Array.from(document.querySelectorAll("[data-wb-panel]"));
+      const select = (tab) => {
+        tabs.forEach((item) => {
+          const active = item === tab;
+          item.classList.toggle("is-active", active);
+          item.setAttribute("aria-selected", active ? "true" : "false");
+          item.tabIndex = active ? 0 : -1;
+        });
+        panels.forEach((panel) => (panel.hidden = panel.dataset.wbPanel !== tab.dataset.wbTab));
+      };
+      tabs.forEach((tab, i) => {
+        tab.addEventListener("click", () => select(tab));
+        tab.addEventListener("keydown", (event) => {
+          const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+          if (!step) return;
+          event.preventDefault();
+          const next = tabs[(i + step + tabs.length) % tabs.length];
+          select(next);
+          next.focus();
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,75 @@
+---
+// Plotato-aligned graph surface and node-highlight styles for the centrality showcase pages.
+---
+
+<div class="plt-ct plt-wide"><slot /></div>
+
+<style is:global>
+  .plt-ct {
+    /* Map lib/graph.ts node token names onto Plotato's exact roasted-espresso palette */
+    --teal: var(--sec-advanced, #28b7b4);
+    --amber: var(--accent, #ebb04d);
+    --rust: var(--sec-guide, #d95840);
+    color: var(--ink-secondary);
+  }
+
+  .plt-ct > p,
+  .plt-ct > ul,
+  .plt-ct > ol {
+    max-width: var(--measure);
+  }
+
+  .plt-ct .plt-ct-art {
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: radial-gradient(ellipse at 45% 50%, var(--bg-subtle), var(--bg) 82%);
+    overflow: hidden;
+  }
+
+  .plt-ct .graph {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0;
+  }
+
+  .plt-ct .graph .edge {
+    stroke: var(--ink-muted);
+    stroke-opacity: 0.34;
+  }
+
+  .plt-ct .graph .vertex {
+    stroke: var(--bg);
+  }
+
+  .plt-ct .graph .vertex[fill='var(--teal)'] {
+    fill: var(--sec-advanced, #28b7b4);
+    opacity: 0.84;
+  }
+
+  .plt-ct .graph .vertex[fill='var(--amber)'] {
+    fill: var(--accent, #ebb04d);
+    filter: drop-shadow(0 0 5px rgba(235, 176, 77, 0.65));
+  }
+
+  .plt-ct .graph .vertex[fill='var(--rust)'] {
+    fill: var(--sec-guide, #d95840);
+    filter: drop-shadow(0 0 9px rgba(217, 88, 64, 0.72));
+  }
+
+  .plt-ct .graph text {
+    font-family: var(--font-mono);
+    stroke: none;
+    fill: var(--bg);
+  }
+
+  .plt-ct .graph g:has([fill='var(--rust)']) text {
+    fill: var(--ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plt-ct * {
+      transition: none !important;
+    }
+  }
+</style>

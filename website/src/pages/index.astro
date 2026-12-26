@@ -66,7 +66,7 @@ const highlights = [
   {
     title: "Hypergraphs",
     desc: "Keep group interactions intact, then project them to pairs only when you need to.",
-    href: "/insights/hypergraphs-beyond-cliques",
+    href: "/layouts#hypergraphs",
     art: hyperArt(),
   },
   {
@@ -91,15 +91,15 @@ const worksWith = [
 ] as const;
 
 const measures = [
-  { title: "Degree", desc: "Counts direct neighbours. The quickest way to find hubs." },
-  { title: "Betweenness", desc: "Measures how often a node lies on the shortest paths between others." },
-  { title: "Closeness", desc: "Scores a node higher when its paths to everyone else are short." },
-  { title: "Eigenvector", desc: "Gives more weight to neighbours that are well connected themselves." },
-  { title: "PageRank", desc: "Follows a random walk along the links and counts how often it visits." },
+  { title: "Degree", desc: "Counts how many people you know directly." },
+  { title: "Betweenness", desc: "Counts your share of the shortest paths between other people." },
+  { title: "Closeness", desc: "Favors short paths to the rest of the network." },
+  { title: "Eigenvector", desc: "Gives more weight to contacts who are themselves well connected." },
+  { title: "PageRank", desc: "Estimates the share of visits to each node in a random walk." },
 ].map((item) => ({ ...item, href: `#example-${item.title.toLowerCase()}`, example: true }));
 measures.push({
   title: "Coreness",
-  desc: "Peels away weakly connected nodes to find the densest part of the network.",
+  desc: "Finds the highest minimum degree a group can sustain with you in it.",
   href: withBase("/centrality/coreness"),
   example: false,
 });
@@ -118,17 +118,17 @@ const quickstart = [
   {
     id: "centrality",
     label: "Centrality",
-    summary: "Four centrality measures on Zachary’s Karate Club. Both languages call the same Rust code.",
+    summary: "Member 0 leads on betweenness. PageRank puts member 33 first.",
   },
   {
     id: "community",
     label: "Communities",
-    summary: "Leiden returns the community of each node and the quality of the partition.",
+    summary: "Leiden assigns a group to each club member.",
   },
   {
     id: "layout",
     label: "Layouts",
-    summary: "ForceAtlas2 returns one coordinate pair per node. layout_metrics() scores the drawing.",
+    summary: "Use ForceAtlas2 to place the members, then count edge crossings.",
   },
   {
     id: "hyper",
@@ -145,43 +145,43 @@ const lines = (code: string) => code.split("\n").length;
 
 const references = [
   {
-    title: "Getting started",
-    desc: "Install Networky, build a graph, find the bridge and draw it from Python or Rust.",
+    title: "Get started",
+    desc: "Join two triangles and check the scores at either end of the new edge.",
     href: "/getting-started",
   },
   {
     title: "Layout atlas",
-    desc: "Compare layouts on the same network by stress, edge crossings and angular resolution.",
+    desc: "Compare 24 layouts on the same graph.",
     href: "/layouts",
   },
   {
     title: "Centrality",
-    desc: "What each measure rewards, with a worked example and code for both languages.",
+    desc: "Follow one club member through eight definitions of centrality.",
     href: "/centrality",
   },
   {
     title: "Cookbook",
-    desc: "Complete recipes in Python and Rust that you can copy and run.",
+    desc: "Test Leiden on a graph where you already know the groups.",
     href: "/cookbook",
   },
   {
-    title: "Insights",
-    desc: "Why centrality measures disagree, what clique projections lose, and how layouts can mislead.",
-    href: "/insights",
+    title: "Methods",
+    desc: "Choose a layout or a centrality measure for your network.",
+    href: "/how-about",
   },
   {
     title: "Migration",
-    desc: "Side-by-side translations from NetworkX and other graph libraries.",
+    desc: "Match node IDs and scores across graph libraries.",
     href: "/migration",
   },
   {
     title: "Benchmarks",
-    desc: "Timings for five tasks against NetworkX, with the script and raw results.",
+    desc: "Compare the time per call with NetworkX or repeat the tests locally.",
     href: "/benchmarks",
   },
   {
     title: "API reference",
-    desc: "The Python and Rust APIs on one searchable page, with an example for every symbol.",
+    desc: "Look up a function or find its counterpart in the other language.",
     href: "/api",
   },
 ];
@@ -201,7 +201,7 @@ const jsonLd = {
 <BaseLayout
   title="Networky"
   seoTitle="Networky | Network analysis in Python and Rust"
-  description="Fast network analysis and layout generator. Explore centrality, communities, hypergraphs and graph layouts with Networky."
+  description="Network analysis and graph layouts in Python and Rust."
   jsonLd={jsonLd}
   hideHeader={true}
   hideFooter={true}
@@ -262,7 +262,7 @@ const jsonLd = {
         <img src={withBase("/logo-dark.svg")} alt="" width="172" height="172" class="plt-hero-mark" />
         <h1>Networky</h1>
       </div>
-      <p class="plt-hero-slogan">Fast network analysis and layout generator.</p>
+      <p class="plt-hero-slogan">Network analysis in Python and Rust.</p>
 
       <div class="plt-hero-who" data-install-box>
         <div class="plt-hero-install-row">
@@ -329,11 +329,11 @@ const jsonLd = {
           </div>
         </div>
         <div class="carousel">
-          <button type="button" class="tool" id="back" aria-label="Previous showcase" aria-controls="showcase">
+          <button type="button" class="tool" id="back" aria-label="Previous example" aria-controls="showcase">
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"></path></svg>
           </button>
           <div id="showcase" aria-label="Network examples" role="group"></div>
-          <button type="button" class="tool" id="forward" aria-label="Next showcase" aria-controls="showcase">
+          <button type="button" class="tool" id="forward" aria-label="Next example" aria-controls="showcase">
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg>
           </button>
         </div>
@@ -368,15 +368,14 @@ const jsonLd = {
         </div>
         <div class="plt-lead-prose">
           <p class="plt-lead-serif">
-            Networky measures, partitions and draws networks. The algorithms are written in Rust, and
-            you can call them from Python or from Rust.
+            The person with the most contacts need not be the one who connects two groups.
+            In the karate club, those roles fall to members 33 and 0.
           </p>
           <p>
-            A <code>Network</code> stores its edges in compact arrays, so a traversal reads memory in
-            order. Pass the same graph to a centrality measure, to Leiden or to a layout. Layouts
-            return plain coordinates that you can plot with any library. A <code>Hypergraph</code>{" "}
-            keeps interactions between three or more nodes together. Leiden and the
-            force-directed layouts take a seed, so you can repeat a figure exactly.
+            Build a <code>Network</code> from the friendships and compare degree with betweenness.
+            Pass the same graph to Leiden to find groups. A layout gives you coordinates for each
+            member, ready for your plotting library. If your data record who met at each event,
+            a <code>Hypergraph</code> keeps each guest list intact.
           </p>
         </div>
       </div>
@@ -386,7 +385,7 @@ const jsonLd = {
       <div class="plt-wrap plt-split">
         <h2>Centrality</h2>
         <div class="plt-cap-intro">
-          <p>What makes a node central? Pick a measure to resize the 400-node network above.</p>
+          <p>Degree counts direct contacts. Betweenness also depends on ties far from the node.</p>
           <a href={withBase("/centrality")} class="plt-inline-link">All measures</a>
         </div>
         <div class="plt-cap-grid">
@@ -408,9 +407,9 @@ const jsonLd = {
         <h2>Benchmarks</h2>
         <div class="plt-cap-intro">
           <p>
-            Median time of one Python call on a graph with {largest.toLocaleString("en-US")} nodes and{" "}
-            {comparisons[0].edges.toLocaleString("en-US")} edges, single-threaded, next to NetworkX{" "}
-            {benchmarks.versions.networkx}.
+            Each bar shows the median time per Python call. Networky and NetworkX{" "}
+            {benchmarks.versions.networkx} each ran on one thread with the same{" "}
+            {largest.toLocaleString("en-US")} nodes and {comparisons[0].edges.toLocaleString("en-US")} edges.
           </p>
           <a href={withBase("/benchmarks")} class="plt-inline-link">All benchmarks</a>
         </div>
@@ -459,9 +458,9 @@ const jsonLd = {
       <div class="plt-wrap plt-split">
         <h2>Quickstart</h2>
         <div class="plt-cap-intro">
-          <p>Each tab puts a Python program next to its Rust version.</p>
+          <p>Run the same analysis in either language. Both call the same Rust functions.</p>
           <span class="plt-section-links">
-            <a href={withBase("/getting-started")} class="plt-inline-link">Getting started</a>
+            <a href={withBase("/getting-started")} class="plt-inline-link">Get started</a>
             <a href={withBase("/api")} class="plt-inline-link">API reference</a>
           </span>
         </div>
@@ -522,8 +521,8 @@ const jsonLd = {
         <h2>Architecture</h2>
         <div class="plt-cap-intro">
           <p>
-            Five crates in three layers. A Rust program can depend on <code>networky-rs</code> alone and
-            add the others when it needs them.
+            For centrality and communities, <code>networky-rs</code> alone suffices.
+            Add <code>networky-layout</code> for coordinates.
           </p>
           <a href={withBase("/architecture")} class="plt-inline-link">Crate map</a>
         </div>
@@ -566,11 +565,10 @@ const jsonLd = {
           <span>Networky</span>
         </div>
         <p class="plt-closing-lead">
-          Install Networky, load a network and make your first layout. The atlas shows every layout on the
-          same graphs.
+          Start with six nodes and a single bridge. You can check every shortest path by hand.
         </p>
         <div class="plt-closing-links">
-          <a href={withBase("/getting-started")}>Getting started</a>
+          <a href={withBase("/getting-started")}>Get started</a>
           {GUIDE_NAV.map((item) => <a href={withBase(item.href)}>{item.label}</a>)}
           <a href={withBase("/migration")}>Migration</a>
           <a href={withBase("/api")}>API</a>

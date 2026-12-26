@@ -239,22 +239,22 @@ interface Topic {
   name: string
   title: string
   cards: Card[]
-  code: { after: string; title: string; python: string; rust: string }[]
+  code: { after: string; note: string; python: string; rust: string }[]
 }
 
 const topics: Topic[] = [
   {
     id: 'layouts',
     name: 'Layouts',
-    title: 'How about choosing a layout?',
+    title: 'Layout choice',
     cards: [
       {
         sketch: 'hairball',
-        question: 'My drawing is a hairball',
+        question: 'I cannot see the groups',
         answer:
-          'Try ForceAtlas2 with lin_log, or the community layout to pull groups apart. A clearer picture does not prove that a group exists.',
+          'A community layout separates groups by design. Try ForceAtlas2 with lin_log and count the ties across each gap.',
         links: [
-          ['/insights/layouts-and-illusions/', 'Layouts and illusions'],
+          ['/layouts/', 'Layout atlas'],
           ['/api/python-layout-community/', 'community'],
         ],
       },
@@ -262,7 +262,7 @@ const topics: Topic[] = [
         sketch: 'tree',
         question: 'I have a tree or a DAG',
         answer:
-          'Use radial_tree for a rooted tree and sugiyama for layers in a directed acyclic graph.',
+          'Place the root at the center of the tree. For a directed acyclic graph, put successive steps on separate layers.',
         links: [
           ['/api/python-layout-sugiyama/', 'sugiyama'],
           ['/api/python-layout-radial_tree/', 'radial_tree'],
@@ -272,17 +272,17 @@ const topics: Topic[] = [
         sketch: 'groups',
         question: 'I know the communities',
         answer:
-          'community_ring finds groups and places them around a circle. multipartite keeps groups you supply in columns.',
+          'If you already have labels, use one column per group. The ring layout finds its own groups with Leiden.',
         links: [
-          ['/api/python-layout-community_ring/', 'community_ring'],
           ['/api/python-layout-multipartite/', 'multipartite'],
+          ['/api/python-layout-community_ring/', 'community_ring'],
         ],
       },
       {
         sketch: 'radial',
-        question: 'I want rings or geography',
+        question: 'Distances on the page',
         answer:
-          'concentric places high scores in the middle. There is no map projection: pass your own longitude and latitude to your plotting library.',
+          'Rings can show rank or depth. For a map, project your geographic coordinates in the plotting library.',
         links: [
           ['/api/python-layout-concentric/', 'concentric'],
           ['/layouts/', 'All layouts'],
@@ -290,24 +290,24 @@ const topics: Topic[] = [
       },
       {
         sketch: 'seed',
-        question: 'The picture must not change',
+        question: 'I need the same drawing twice',
         answer:
-          'Fix the seed, the node order and the package version. Save the coordinates if a figure must stay identical.',
+          'Reuse the coordinates to compare two sets of scores. If you rerun the layout, keep the same node order, package version and seed.',
         links: [['/api/python-layout-force_atlas2/', 'force_atlas2']],
       },
     ],
     code: [
       {
         after: 'tree',
-        title: 'A tree and a layered graph',
+        note: 'Each node except the root has one parent in the tree. In the second graph two branches meet at node 3.',
         python: `import networky as ny
 
-tree = ny.generators.binary_tree(15)
+tree = ny.generators.binary_tree(7)
 print(ny.layout.radial_tree(tree, root=0).shape)
 
-dag = ny.generators.layered_dag([2, 4, 3], 0.5, seed=1)
+dag = ny.DiNetwork(4, [(0, 1), (0, 2), (1, 3), (2, 3)])
 result = ny.layout.sugiyama(dag)
-print(result.positions.shape, result.crossings)`,
+print(result.positions.shape)`,
         rust: rsMain(
           `use networky::{DiNetwork, Network};
 use networky_layout::{radial_tree_layout, sugiyama_layout_directed};`,
@@ -320,36 +320,36 @@ let layered = sugiyama_layout_directed(&dag, Default::default());
 println!("{}", layered.layout.coords.len());`,
         ),
       },
-      { after: 'seed', title: 'A reproducible force layout', ...networky.layout },
+      { after: 'seed', note: 'With seed 42, the 34 members have a mean edge length of 17.20 in layout units.', ...networky.layout },
     ],
   },
   {
     id: 'centrality',
     name: 'Centrality',
-    title: 'How about picking a centrality measure?',
+    title: 'Messages and centrality',
     cards: [
       {
         sketch: 'reach',
-        question: 'Who reaches the most others?',
+        question: 'Reach',
         answer:
-          'Degree counts direct ties. Harmonic and closeness count how short the trips to everyone else are.',
+          'Use degree for one hop. For a connected graph, closeness ranks senders by their mean distance to everyone else. Shorter distances score higher.',
         links: [
           ['/centrality/degree/', 'Degree'],
-          ['/centrality/harmonic/', 'Harmonic'],
+          ['/centrality/closeness/', 'Closeness'],
         ],
       },
       {
         sketch: 'broker',
-        question: 'Who connects separate groups?',
+        question: 'Bridges between groups',
         answer: 'Betweenness gives credit to nodes on shortest paths between other pairs.',
         links: [
           ['/centrality/betweenness/', 'Betweenness'],
-          ['/insights/centrality-disagreement/', 'When measures disagree'],
+          ['/centrality#compare', 'Contacts and brokerage'],
         ],
       },
       {
         sketch: 'feedback',
-        question: 'Who benefits from feedback?',
+        question: 'Feedback',
         answer:
           'PageRank follows a damped random walk. Katz counts every walk, discounted by its length.',
         links: [
@@ -359,48 +359,48 @@ println!("{}", layered.layout.coords.len());`,
       },
       {
         sketch: 'spectral',
-        question: 'Who sits among the well connected?',
-        answer: 'Eigenvector centrality scores a node by the scores of its neighbours.',
+        question: 'Well-connected neighbors',
+        answer: 'Eigenvector centrality gives more weight to a contact who also has close ties to other high scorers.',
         links: [['/centrality/eigenvector/', 'Eigenvector']],
       },
     ],
-    code: [{ after: 'spectral', title: 'Compute several and compare', ...networky.centrality }],
+    code: [{ after: 'spectral', note: 'Member 0 leads on betweenness and closeness. Member 33 leads on PageRank and eigenvector centrality.', ...networky.centrality }],
   },
   {
     id: 'groups',
     name: 'Group interactions',
-    title: 'How about meetings, papers and reactions?',
+    title: 'Group interactions',
     cards: [
       {
         sketch: 'hyper',
-        question: 'Events involve more than two',
+        question: 'I have attendance lists',
         answer:
-          'Store each event as one hyperedge with the hyper module. Overlap between events stays measurable through s-walks.',
+          'Store one hyperedge per event. Two events can then share a guest even if you have no record of conversations.',
         links: [
-          ['/insights/hypergraphs-beyond-cliques/', 'Beyond cliques'],
+          ['/cookbook#meetings', 'Shared guests'],
           ['/api/python-hypergraph/', 'Hypergraph'],
         ],
       },
       {
         sketch: 'clique',
-        question: 'Can I just use pairs?',
+        question: 'Pairs and groups',
         answer:
-          'A clique projection keeps who met whom and drops which event held them. Use it only when that is enough.',
+          'Two meetings of three people give five distinct pairs here. People 1 and 2 attend both meetings, so their pair appears twice before projection.',
         links: [['/api/python-hypergraph-clique_expansion/', 'clique_expansion']],
       },
     ],
-    code: [{ after: 'clique', title: 'Hyperedges and their projection', ...networky.hyper }],
+    code: [{ after: 'clique', note: 'At an overlap of two, both events belong to the same component.', ...networky.hyper }],
   },
   {
     id: 'tools',
     name: 'Languages and files',
-    title: 'How about Rust, Python and file formats?',
+    title: 'Graph conversion',
     cards: [
       {
         sketch: 'languages',
-        question: 'Rust or Python?',
+        question: 'Rust and Python',
         answer:
-          'Choose Python for notebooks and NumPy pipelines. Choose Rust for typed node data, custom weights or a single binary. The computations are the same code.',
+          'Use Python for NumPy arrays and Rust for typed node data. Both call the same algorithms.',
         links: [
           ['/api/', 'API reference'],
           ['/migration/', 'Migration guide'],
@@ -410,46 +410,46 @@ println!("{}", layered.layout.coords.len());`,
         sketch: 'files',
         question: 'My graph lives in a file',
         answer:
-          'Read and write edge lists, CSV, GraphML, GEXF, GML, Pajek, DOT and node-link JSON. An edge list cannot record isolated nodes.',
+          'Each format below preserves both edges. If your data include people with no ties, use a format with separate node records, such as GraphML.',
         links: [
           ['/api/python-io-read/', 'read'],
           ['/api/python-io-write/', 'write'],
         ],
       },
     ],
-    code: [{ after: 'files', title: 'Round trip through three formats', ...networky.io }],
+    code: [{ after: 'files', note: 'Read the graph back after each conversion and count the edges.', ...networky.io }],
   },
   {
     id: 'shapes',
     name: 'Difficult graphs',
-    title: 'How about directed, weighted, split or large graphs?',
+    title: 'Model assumptions',
     cards: [
       {
         sketch: 'directed',
         question: 'My edges have a direction',
         answer:
-          'Use DiNetwork for PageRank, strong components, topological order and trophic levels.',
+          'An arc can point from a paper to a reference or from the reference to the paper. Reverse the arcs and the PageRank leader can change.',
         links: [['/api/python-dinetwork/', 'DiNetwork']],
       },
       {
         sketch: 'weights',
         question: 'My edges have weights',
         answer:
-          'Attach weights and request them per method. A distance is a cost, while a tie strength is the opposite, so convert before path measures.',
+          'A high traffic count can make a route more likely in a random walk. As a distance, that same count makes the route more costly.',
         links: [['/api/python-network-with_edge_weights/', 'with_edge_weights']],
       },
       {
         sketch: 'split',
         question: 'My graph is in pieces',
         answer:
-          'Check components first. Harmonic stays meaningful across pieces, while diameter and mean distance are undefined.',
+          'Harmonic centrality gives zero credit for unreachable nodes. In the three-node path below, the middle node scores 2 even with a separate component.',
         links: [['/api/python-network-connected_components/', 'connected_components']],
       },
       {
         sketch: 'large',
         question: 'My graph is large',
         answer:
-          'Estimate betweenness with betweenness_approx and pick pivot_mds or multilevel layouts. Time one run on your data before scaling up.',
+          'Estimate betweenness on the 5,000-node graph. Repeat with another seed before you interpret small rank differences.',
         links: [
           ['/api/python-network-betweenness_approx/', 'betweenness_approx'],
           ['/api/python-layout-pivot_mds/', 'pivot_mds'],
@@ -459,7 +459,7 @@ println!("{}", layered.layout.coords.len());`,
     code: [
       {
         after: 'weights',
-        title: 'Direction and weight',
+        note: 'Nodes 0 and 1 both point to node 2, which gets a PageRank of 0.521. In the weighted triangle, nodes 0 and 1 share the strongest tie and rank first together.',
         python: `import networky as ny
 
 d = ny.DiNetwork(3, [(0, 1), (1, 2), (0, 2)])
@@ -470,15 +470,21 @@ w = ny.Network(3, [(0, 1), (1, 2), (0, 2)], weights=[4.0, 1.0, 1.0])
 print(w.strength())
 print(w.pagerank(weighted=True))`,
         rust: rsMain(
-          'use networky::{DiCentrality, DiNetwork};',
+          'use networky::{Centrality, DiCentrality, DiNetwork, Network};',
           `let d = DiNetwork::from_edges(3, [(0, 1), (1, 2), (0, 2)])?;
 println!("{} {:?}", d.is_dag(), d.topological_sort());
-println!("{:?}", d.directed_pagerank(0.85, 1e-10, 1000)?);`,
+println!("{:?}", d.directed_pagerank(0.85, 1e-6, 1000)?);
+
+let w = Network::from_parts(
+    vec![(); 3], [(0, 1, 4.0), (1, 2, 1.0), (0, 2, 1.0)],
+)?;
+println!("{:?}", w.strength_by(|&w| w)?);
+println!("{:?}", w.pagerank_by(|&w| w, 0.85, 1000, 1e-6)?);`,
         ),
       },
       {
         after: 'large',
-        title: 'Pieces and size',
+        note: 'The first graph has components of size three and two. The second uses a fixed seed so that you can repeat the estimate.',
         python: `import networky as ny
 
 split = ny.Network(5, [(0, 1), (1, 2), (3, 4)])
@@ -489,11 +495,17 @@ big = ny.barabasi_albert(5000, 3, seed=1)
 approx = big.betweenness_approx(epsilon=0.02, delta=0.1, seed=1)
 print(approx.argmax(), approx.max())`,
         rust: rsMain(
-          'use networky::{Centrality, barabasi_albert, connected_components};',
-          `let big = barabasi_albert(5000, 3, 1)?;
-println!("{}", connected_components(&big).len());
+          'use networky::{Centrality, Network, barabasi_albert, connected_components};',
+          `let split = Network::from_edges(5, [(0, 1), (1, 2), (3, 4)])?;
+println!("{:?}", connected_components(&split));
+println!("{:?}", split.harmonic_hops());
+
+let big = barabasi_albert(5000, 3, 1)?;
 let approx = big.betweenness_kadabra(0.02, 0.1, 1)?;
-println!("{}", approx.scores.len());`,
+let scores = approx.scores;
+let top = (0..scores.len())
+    .max_by(|&a, &b| scores[a].total_cmp(&scores[b])).unwrap();
+println!("{} {}", top, scores[top]);`,
         ),
       },
     ],
@@ -504,9 +516,8 @@ const headings = topics.map(({ id, name }) => ({ slug: id, text: name }))
 ---
 
 <DocsLayout
-  title="How about your network?"
+  title="Network models and methods"
   seoTitle="Network layouts, centrality and hypergraphs | Networky"
-  description="Choose a layout, compare centrality measures and model group interactions. These examples show how to work with directed, weighted or disconnected graphs in Python and Rust."
   keywords="networky, graph layouts, centrality, hypergraphs, Python, Rust"
   section="Guide"
   tone="guide"
@@ -533,10 +544,11 @@ const headings = topics.map(({ id, name }) => ({ slug: id, text: name }))
               .filter((example) => example.after === card.sketch)
               .map((example) => (
                 <>
-                  <p>{example.title} in Python</p>
-                  <PageCode tabs={[{ label: 'python', lang: 'python', code: example.python }]} />
-                  <p>{example.title} in Rust</p>
-                  <PageCode tabs={[{ label: 'rust', lang: 'rust', code: example.rust }]} />
+                  <p>{example.note}</p>
+                  <PageCode sync tabs={[
+                    { label: 'Python', lang: 'python', code: example.python },
+                    { label: 'Rust', lang: 'rust', code: example.rust },
+                  ]} />
                 </>
               ))}
           </>

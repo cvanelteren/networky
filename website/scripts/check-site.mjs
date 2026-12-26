@@ -55,7 +55,6 @@ console.log({
 const mainLinks = ['getting-started', 'layouts', 'centrality', 'cookbook', 'benchmarks', 'api']
 const footerLinks = [
   ...mainLinks,
-  'insights',
   'how-about',
   'architecture',
   'migration',
@@ -74,6 +73,8 @@ let symbols = 0,
   assets = 0
 for (const file of pages) {
   const html = read(file)
+  if (!file.startsWith('insights/'))
+    assert(!html.includes('/insights/'), file + ' links to a hidden guide')
   anchors.set(file, new Set(Array.from(html.matchAll(/\sid="([^"]+)"/g), (m) => m[1])))
   for (const [, tag, value] of html.matchAll(
     /<(a|img|link|script|source)\b[^>]*?\s(?:href|src)="([^"]+)"/gi,

@@ -8,15 +8,15 @@ import { withBase } from '../../lib/url'
 
 const headings = [
   { slug: 'measures', text: 'Eight definitions of centrality' },
-  { slug: 'summary', text: 'Telos and complexity summary' },
+  { slug: 'summary', text: 'What each measure costs' },
   { slug: 'compare', text: 'Compare contacts and brokerage' },
 ]
 ---
 
 <DocsLayout
-  title="What makes a node central?"
+  title="Centrality"
   seoTitle="Centrality Measures (8 Graph Definitions) | Networky"
-  description="One karate club, 34 members, eight definitions of centrality. Terracotta marks the highest score on each measure, amber marks the remaining top five, and teal marks every other member."
+  description="Member 33 has the most contacts in Zachary's karate club. Member 0 lies on more shortest paths."
   section="Guide"
   tone="guide"
   headings={headings}
@@ -25,9 +25,8 @@ const headings = [
   <CentralityShell>
     <h2 id="measures">Eight definitions of centrality</h2>
     <p>
-      Different questions single out different nodes in the same graph. Select any measure below to
-      inspect member rankings on Zachary’s Karate Club, review the formula and asymptotic cost, and
-      copy runnable Rust and Python examples.
+      Each member stays in the same place. Only the rule for node size changes. Terracotta marks the highest
+      score, amber the rest of the top five. In the last drawing ten members tie for first place.
     </p>
 
     <div class="plt-ct-grid plt-wide">
@@ -43,17 +42,18 @@ const headings = [
                   <Icon name="arrow" />
                 </span>
               </div>
-              <p class="plt-ct-q">{m.question}</p>
+              <p class="plt-ct-q">{m.fact}</p>
             </a>
           </figure>
         ))
       }
     </div>
 
-    <h2 id="summary">Telos and complexity summary</h2>
+    <h2 id="summary">What each measure costs</h2>
     <p>
-      Every centrality algorithm runs in pure Rust inside <code>networky</code> and is exposed
-      directly on both Rust graphs and Python <code>Network</code> objects.
+      Degree needs only the length of each adjacency row. Exact betweenness follows shortest
+      paths from every node. Here <var>n</var> counts nodes, <var>m</var> edges and <var>t</var>
+      iterations of a numerical solver.
     </p>
 
     <div class="plt-table-wrap plt-wide">
@@ -61,7 +61,7 @@ const headings = [
         <thead>
           <tr>
             <th>Measure</th>
-            <th>Telos</th>
+            <th>Measures</th>
             <th>Cost</th>
             <th>Karate Club leader</th>
             <th>Python / Rust</th>
@@ -97,16 +97,15 @@ const headings = [
 
     <h2 id="compare">Compare contacts and brokerage</h2>
     <p>
-      Degree rewards direct contacts while betweenness rewards bridges across communities. On
-      Karate Club, member 33 leads degree (17 vs 16) while member 0 leads betweenness (43.8% vs
-      30.4%). Read the interactive{' '}
-      <a href={withBase('/insights/centrality-disagreement')}>Florentine families essay</a> for a
-      side-by-side exploration.
+      For a message that travels one hop, member 33 reaches 17 people and member 0 reaches 16.
+      If messages follow shortest paths between other members, 0 receives 43.8% of the credit
+      and 33 receives 30.4%. The <a href={withBase('/cookbook#brokers')}>Florentine example</a>
+      ranks families by their share of visits instead.
     </p>
 
     <CentralityCode
-      rust={'use networky::{Centrality, datasets};\n\nfn main() {\n    let g = datasets::karate_club();\n    let b = g.betweenness_hops().unwrap();\n    for i in [0, 33] {\n        println!("{} {} {}", i, g.degree()[i], b[i]);\n    }\n}'}
-      python={'import networky as ny\n\ng = ny.karate_club()\nfor i in [0, 33]:\n    print(i, g.degree()[i], g.betweenness()[i])'}
+      rust={'use networky::{Centrality, datasets};\n\nfn main() {\n    let g = datasets::karate_club();\n    let b = g.betweenness_hops().unwrap();\n    let degree = g.degree();\n    for i in [0, 33] {\n        println!("{} {} {}", i, degree[i], b[i]);\n    }\n}'}
+      python={'import networky as ny\n\ng = ny.karate_club()\ndegree = g.degree()\nb = g.betweenness()\nfor i in [0, 33]:\n    print(i, degree[i], b[i])'}
     />
   </CentralityShell>
 </DocsLayout>

@@ -8,7 +8,7 @@ const headings = [
   { slug: 'side-by-side', text: 'Side-by-side examples' },
   { slug: 'table', text: 'Translation table' },
   { slug: 'parity', text: 'Feature parity' },
-  { slug: 'convert', text: 'NetworkX escape hatch' },
+  { slug: 'convert', text: 'Keep the node names' },
   { slug: 'faq', text: 'Frequently asked questions' },
 ]
 
@@ -28,7 +28,7 @@ interface Source {
   name: string
   lang: 'python' | 'rust'
   note: string
-  items: { topic: Topic; note: string; code: string }[]
+  items: { topic: Topic; note: string; code: string; rust?: string }[]
 }
 
 const pyEdges = `edges = [
@@ -41,11 +41,11 @@ const sources: Source[] = [
     id: 'networkx',
     name: 'NetworkX',
     lang: 'python',
-    note: 'Networky numbers nodes from zero and returns arrays in node order, where NetworkX returns dictionaries keyed by node.',
+    note: 'NetworkX keys the scores by node. Networky puts them in an array in order of node ID, from zero up.',
     items: [
       {
         topic: 'build',
-        note: 'State the node count up front. Isolated nodes are then part of the graph without extra calls.',
+        note: 'State the node count up front. This keeps nodes with no edges in the graph.',
         code: `import networkx as nx
 
 ${pyEdges}
@@ -55,7 +55,7 @@ print([d for _, d in sorted(g.degree())])`,
       },
       {
         topic: 'centrality',
-        note: 'Index the result by node ID. Check scaling and tolerances before comparing digits.',
+        note: 'NetworkX stores weights on the club edges. Pass weight=None to PageRank for the unweighted comparison. Member 33 should score about 0.101.',
         code: `import networkx as nx
 
 g = nx.karate_club_graph()
@@ -67,7 +67,7 @@ print(between[0], rank[33], close[0], eigen[33])`,
       },
       {
         topic: 'paths',
-        note: 'Networky reports whole-graph hop summaries and components. For one source and target path, convert with to_networkx().',
+        note: 'The club has one component. The longest shortest path takes five hops and the mean is about 2.41.',
         code: `import networkx as nx
 
 g = nx.karate_club_graph()
@@ -77,7 +77,7 @@ print(nx.average_shortest_path_length(g))`,
       },
       {
         topic: 'community',
-        note: 'Networky uses Leiden. Labels are arbitrary, so compare which nodes share a label.',
+        note: 'Louvain and Leiden can return the same number of groups with different members. Compare pairs of members within groups. The label numbers have no fixed meaning.',
         code: `import networkx as nx
 
 g = nx.karate_club_graph()
@@ -86,7 +86,7 @@ print(len(groups), nx.community.modularity(g, groups, weight=None))`,
       },
       {
         topic: 'layout',
-        note: 'Positions come back as an (n, 2) NumPy array. Coordinates differ between libraries even with equal seeds.',
+        note: 'The spring layout and ForceAtlas2 use different forces. Even with seed 42, expect different coordinates. Row i of the Networky array belongs to node i.',
         code: `import networkx as nx
 
 g = nx.karate_club_graph()
@@ -95,7 +95,7 @@ print(len(pos), pos[0])`,
       },
       {
         topic: 'hyper',
-        note: 'NetworkX has no hypergraph class. A bipartite graph or clique projection stands in, and the projection forgets which nodes met together.',
+        note: 'Each event node in the bipartite graph becomes one hyperedge. The attendance counts stay at 1, 2, 2 and 1.',
         code: `import networkx as nx
 
 b = nx.Graph()
@@ -105,7 +105,7 @@ print([b.degree(n) for n in range(4)])`,
       },
       {
         topic: 'io',
-        note: 'The same names cover edge lists, GraphML, GEXF, node-link JSON and seven more formats.',
+        note: 'Each reader should return two edges. Check the labels too if you need to distinguish a string ID from an integer.',
         code: `import io
 import networkx as nx
 
@@ -135,7 +135,7 @@ print(g.degree())`,
       },
       {
         topic: 'centrality',
-        note: 'igraph returns raw betweenness. Networky normalizes by default, so pass normalized=False to compare.',
+        note: 'igraph returns raw betweenness. Divide by the 528 pairs of other members to compare with the normalized Networky scores. Eigenvector scores also differ in scale.',
         code: `import igraph as ig
 
 g = ig.Graph.Famous("Zachary")
@@ -167,7 +167,7 @@ print(part.membership)`,
       },
       {
         topic: 'layout',
-        note: 'Networky offers 24 layout algorithms through ny.layout.',
+        note: 'Compare the number of positions before you compare the geometry. Both layouts return a point for each of the 34 members.',
         code: `import igraph as ig
 
 g = ig.Graph.Famous("Zachary")
@@ -205,7 +205,13 @@ println!("{} {}", g.node_count(), g.edge_count());`,
       },
       {
         topic: 'centrality',
-        note: 'Import the Centrality trait, then call measures on the network itself.',
+        note: 'Each node on this directed cycle has one incoming arc and one outgoing arc. Each gets one third of the PageRank mass.',
+        rust: rsMain(
+          'use networky::{DiCentrality, DiNetwork};',
+          `let g = DiNetwork::from_edges(3, [(0, 1), (1, 2), (2, 0)])?;
+let rank = g.directed_pagerank(0.85, 1e-6, 100)?;
+println!("{rank:?}");`,
+        ),
         code: rsMain(
           'use petgraph::{algo::page_rank, graph::DiGraph};',
           `let g = DiGraph::<(), ()>::from_edges([(0, 1), (1, 2), (2, 0)]);
@@ -215,7 +221,12 @@ println!("{rank:?}");`,
       },
       {
         topic: 'paths',
-        note: 'Networky returns the component members, plus diameter and mean hop distance.',
+        note: 'Both programs print 2. In Networky, print the component list to see which nodes belong together.',
+        rust: rsMain(
+          'use networky::{Network, connected_components};',
+          `let g = Network::from_edges(5, [(0, 1), (1, 2), (3, 4)])?;
+println!("{}", connected_components(&g).len());`,
+        ),
         code: rsMain(
           'use petgraph::{algo::connected_components, graph::UnGraph};',
           `let g = UnGraph::<(), ()>::from_edges([(0, 1), (1, 2), (3, 4)]);
@@ -224,7 +235,12 @@ println!("{}", connected_components(&g));`,
       },
       {
         topic: 'io',
-        note: 'Use networky-io to read and write eleven graph formats.',
+        note: 'Both programs write the same path in DOT. Compare the edges, since the writers can format the node labels differently.',
+        rust: rsMain(
+          'use networky_io::{Format, read_str, write_string};',
+          `let g = read_str(Format::EdgeList, "0 1\\n1 2\\n")?;
+println!("{}", write_string(Format::Dot, &g)?);`,
+        ),
         code: rsMain(
           'use petgraph::{dot::Dot, graph::UnGraph};',
           `let g = UnGraph::<(), ()>::from_edges([(0, 1), (1, 2)]);
@@ -428,7 +444,7 @@ const parity = [
   [
     'Simple undirected graphs',
     'Covered',
-    'Fixed topology in compressed sparse rows. Weights are attached per edge.',
+    'The graph stores a fixed set of edges in compressed sparse rows. Each edge can carry a weight.',
   ],
   [
     'Directed graphs',
@@ -440,7 +456,7 @@ const parity = [
   [
     'Layouts',
     'Added',
-    '2D and 3D layouts with quality metrics. Drawing is left to your plotting library.',
+    'Networky returns 2D or 3D coordinates and scores the layout. Use your usual library to draw the graph.',
   ],
   [
     'Self-loops and parallel edges',
@@ -466,7 +482,7 @@ const faq = [
   ],
   [
     'Will my numbers match exactly?',
-    'Not always. Normalization, tolerances, tie breaking and random number generators differ. Compare on your own graph before switching.',
+    'Libraries can differ in normalization and numerical tolerance. Check how each handles ties and random seeds on a small graph first.',
   ],
   [
     'Do Python and Rust give the same results?',
@@ -501,9 +517,9 @@ const migrationFaqLd = {
 ---
 
 <DocsLayout
-  title="NetworkX & petgraph migration"
+  title="Migration guide"
   seoTitle="Switch from NetworkX, igraph, graph-tool or petgraph | Networky"
-  description="Move from NetworkX, igraph, petgraph or graph-tool to Networky. Compare Python and Rust examples side by side, check feature parity and convert graphs in either direction."
+  description="Networky returns scores in node ID order. Keep the original labels alongside the graph to compare results across libraries."
   keywords="networkx migration, petgraph, igraph, graph-tool, networky, Python, Rust"
   jsonLd={migrationFaqLd}
   section="Guide"
@@ -512,9 +528,9 @@ const migrationFaqLd = {
   wide={true}
 >
   <p>
-    Networky stores fixed topologies in compressed sparse rows with zero-based integer node IDs and
-    returns arrays in node order. Choose the library you use today to compare its calls with the
-    corresponding Networky code.
+    Start with the two triangles. Check that the degrees in node order read
+    <code>2, 2, 3, 3, 2, 2</code>. If the counts match in a different order, check the
+    mapping from names to node IDs before you compare scores.
   </p>
 
   <h2 id="side-by-side">Side-by-side examples</h2>
@@ -556,7 +572,7 @@ const migrationFaqLd = {
                           {
                             label: 'Networky Rust',
                             lang: 'rust',
-                            code: networky[item.topic].rust,
+                            code: item.rust ?? networky[item.topic].rust,
                           },
                         ]
                       : [
@@ -568,7 +584,7 @@ const migrationFaqLd = {
                           {
                             label: 'Networky Rust',
                             lang: 'rust',
-                            code: networky[item.topic].rust,
+                            code: item.rust ?? networky[item.topic].rust,
                           },
                         ]
                   }
@@ -582,7 +598,6 @@ const migrationFaqLd = {
   }
 
   <h2 id="table">Translation table</h2>
-  <p>Filter by topic to compare equivalent calls across Python and Rust graph libraries.</p>
 
   <div class="plt-bm-tabs plt-wide" role="group" aria-label="Topic">
     <button type="button" class="plt-bm-tab is-active" data-topic="all" aria-pressed="true">
@@ -611,7 +626,7 @@ const migrationFaqLd = {
             <tr data-row={topic}>
               <th scope="row">{task}</th>
               {cells.map((cell) => (
-                <td class:list={{ 'font-mono': cell !== 'not built in' }}>{cell}</td>
+                <td class:list={{ 'font-mono': cell !== 'not built in' }}>{cell === 'not built in' ? cell : <code>{cell}</code>}</td>
               ))}
             </tr>
           ))
@@ -620,14 +635,13 @@ const migrationFaqLd = {
     </table>
   </div>
   <p>
-    Browse every Python and Rust signature in the <a href={withBase('/api/')}>full API reference</a
+    Full signatures appear in the <a href={withBase('/api/')}>API reference</a
     >.
   </p>
 
   <h2 id="parity">Feature parity</h2>
   <p>
-    This table summarizes what works in Networky today, what it adds beyond pairwise graph
-    libraries, and where it takes a different path.
+    Check for loops and repeated edges before conversion. If repeats count observations, keep those counts as weights.
   </p>
 
   <div class="plt-table-wrap">
@@ -655,12 +669,11 @@ const migrationFaqLd = {
     </table>
   </div>
 
-  <h2 id="convert">NetworkX escape hatch</h2>
+  <h2 id="convert">Keep the node names</h2>
   <p>
-    Convert at the boundary with <code>ny.from_networkx()</code> and{' '}
-    <code>ny.to_networkx()</code>. Original node names survive as <code>g.labels</code>, so you can
-    run fast Rust centrality or community detection in Networky and keep NetworkX for anything
-    Networky leaves out.
+    In the <em>Les Misérables</em> network, <code>rank.argmax()</code> gives a row number.
+    Use that row in <code>g.labels</code> to recover Valjean. After conversion back to NetworkX,
+    the shortest path from Valjean to Javert takes one step.
   </p>
   <PageCode tabs={[{ label: 'python', lang: 'python', code: convert }]} />
   <p>

@@ -186,7 +186,7 @@ function show(animate = true) {
   notes.forEach((note, k) => {
     const id = targets[k]
     note.innerHTML =
-      '<b>Node ' + id + ' &mdash; #' + ranks[metric][id] + '</b><span>' + scoreText(id) + '</span>'
+      '<b>Node ' + id + ', rank ' + ranks[metric][id] + '</b><span>' + scoreText(id) + '</span>'
     note.setAttribute(
       'aria-label',
       'Node ' + id + ', ' + metricNames[metric] + ' rank ' + ranks[metric][id] + ', ' + scoreText(id),
@@ -254,7 +254,7 @@ canvas.onpointermove = (e) => {
   const tip = $('.hint')
   tip.hidden = n < 0 || targets.includes(n)
   if (!tip.hidden) {
-    tip.textContent = 'Node ' + n + ' — #' + ranks[metric][n] + ' / ' + scoreText(n)
+    tip.textContent = 'Node ' + n + ', rank ' + ranks[metric][n] + ' / ' + scoreText(n)
     tip.style.transform =
       'translate(' +
       clamp(points[n][0] + 10, 4, w - tip.offsetWidth - 5) +
@@ -593,7 +593,7 @@ function rankCard(metric) {
     name: metric,
     art,
     label: 'Florentine families',
-    summary: 'Florentine families — ' + leaders.map(([r, i]) => '#' + r + ' ' + f.names[i]).join(', '),
+    summary: 'Florentine families, ' + leaders.map(([r, i]) => '#' + r + ' ' + f.names[i]).join(', '),
     detail:
       leaders.map(([r, i]) => '#' + r + ' ' + f.names[i]).join(', ') + '. Equal scores share a rank.',
   }
@@ -704,7 +704,7 @@ const sets = [
   galleryLayouts.map((layout, i) => ({
     name: layout.name,
     art: network(i),
-    label: 'Zachary’s Karate Club',
+    label: 'The karate club',
     detail: '34 members and 78 ties.',
   })),
   ['Degree', 'Betweenness', 'Eigenvector', 'PageRank'].map(rankCard),
@@ -720,7 +720,7 @@ let items = [],
   paused = reduced.matches,
   timer
 function openCard(card) {
-  $('#detail').textContent = card.name + ' — ' + card.label
+  $('#detail').textContent = card.name + ', ' + card.label
   $('#preview').innerHTML = card.art
   $('#description').textContent = card.detail
   $('#card-preview').showModal()
@@ -752,14 +752,14 @@ function selectGroup(id) {
       (item) =>
         '<button type="button" class="card" aria-label="' +
         item.name +
-        ' — ' +
+        ', ' +
         item.label +
         '" aria-haspopup="dialog"><div class="art">' +
         item.art +
         '</div><div class="slide-copy"><h3>' +
         item.name +
         '</h3><p>' +
-        (item.summary || item.label + ' — ' + item.detail) +
+        (item.summary || item.label + ', ' + item.detail) +
         '</p><svg class="icon out" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></div></button>',
     )
     .join('')

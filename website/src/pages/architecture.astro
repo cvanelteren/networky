@@ -20,7 +20,7 @@ const crates = [
     deps: "none (optional rayon)",
     slug: "/api/rust-networky-network/",
     symbol: "Network",
-    role: "Immutable compressed-sparse-row topology (Network and DiNetwork), typed attributes, path and spectral centralities, Leiden communities, max-flow, matchings, curvature, datasets, and generators. Library import name is networky; forbids unsafe code.",
+    role: "Immutable compressed-sparse-row topology (Network and DiNetwork), typed attributes, path and spectral centralities, Leiden communities, max-flow, matchings, curvature, datasets, and generators. Import the crate as networky. It forbids unsafe code.",
   },
   {
     layer: "L1",
@@ -67,15 +67,15 @@ const crates = [
 const stages = [
   {
     title: "Immutable CSR topology",
-    desc: "Build the graph once into contiguous compressed sparse rows (Network, DiNetwork, or dual-CSR Hypergraph). Graph clones share topology through Arc and own their typed attributes independently, so analysis never mutates edges.",
+    desc: "Graph clones share the adjacency rows through Arc. Each clone keeps its own attributes, so you can change edge weights without rebuilding the rows.",
   },
   {
-    title: "Deterministic solvers",
-    desc: "Centrality, Leiden community detection, s-walk hypergraph routines, and 2D/3D layout solvers read borrowed CSR slices directly. Optional Rayon parallelism preserves deterministic outputs and returns dense vectors in node order.",
+    title: "Shortest paths",
+    desc: "A search borrows each row as it visits a node. A second search can read the same row without a copy.",
   },
   {
     title: "Zero-copy handoff",
-    desc: "In Rust, callers receive owned Vec buffers directly. In Python, networky-py releases the interpreter lock while Rust computes and hands the resulting score or coordinate buffer straight to NumPy without copying.",
+    desc: "Rust returns a Vec of scores in node order. The Python extension can transfer that buffer to NumPy.",
   },
 ];
 
@@ -114,7 +114,7 @@ const nodes = [1, 2, 0, 2, 0, 1, 3, 2];
 <DocsLayout
   title="Architecture"
   seoTitle="Networky Architecture | 4-Crate Pure-Rust Graph Engine & PyO3 Bindings"
-  description="Inside Networky's Cargo workspace across 3 acyclic layers: immutable CSR topology in networky-rs, modular layout, hypergraph, and I/O crates, and zero-copy PyO3 bindings."
+  description="Two offsets mark the start and end of each row in the neighbor array. Every search on the graph uses the same rows."
   keywords="rust graph architecture, networky crates, compressed sparse row graph, pyo3 numpy zero copy, deterministic graph layout, hypergraph csr"
   section="Reference"
   tone="ref"
@@ -123,10 +123,10 @@ const nodes = [1, 2, 0, 2, 0, 1, 3, 2];
 >
   <h2 id="architecture-map">Overview</h2>
   <p>
-    Networky splits graph topology, layout geometry, higher-order hypergraphs, and file I/O into
-    four published pure-Rust crates plus a workspace Python binding crate (<code>networky-py</code>).
-    Every Rust crate forbids <code>unsafe</code> code and shares one immutable compressed-sparse-row
-    representation, so Rust programs and the Python package execute the exact same solvers.
+    Build a network once and reuse the edges for each calculation. The Rust crate
+    <code>networky-rs</code> stores the graph and computes centrality. Add
+    <code>networky-layout</code> to draw the same network. Python calls these crates through
+    <code>networky-py</code>.
   </p>
 
   <figure class="plt-diagram-plate plt-wide">
@@ -259,10 +259,10 @@ const nodes = [1, 2, 0, 2, 0, 1, 3, 2];
           PyO3 0.30 extension (<tspan font-family="JetBrains Mono Variable, monospace" font-size="10.2" fill="#faf4ec">networky._networky</tspan>) exposing <tspan font-family="JetBrains Mono Variable, monospace" font-size="10.2" fill="#faf4ec">networky.layout</tspan>, <tspan font-family="JetBrains Mono Variable, monospace" font-size="10.2" fill="#faf4ec">networky.hyper</tspan>, <tspan font-family="JetBrains Mono Variable, monospace" font-size="10.2" fill="#faf4ec">networky.io</tspan>
         </text>
         <text x="152" y="162" font-family="Inter Variable, sans-serif" font-size="10.6" fill="var(--ink-muted)">
-          Releases Python GIL during Rust solvers; hands owned Vec score and coordinate buffers directly to NumPy (zero-copy)
+          Rust solvers release the Python GIL. NumPy takes ownership of the score and coordinate buffers without a copy.
         </text>
         <text x="152" y="182" font-family="Inter Variable, sans-serif" font-size="10" fill="var(--ink-subtle)">
-          NetworkX bridges (from_networkx / to_networkx) and PEP 561 type stubs; NumPy is the sole Python runtime dependency
+          The package includes NetworkX converters and PEP 561 type stubs. Only NumPy is necessary at runtime.
         </text>
       </g>
 
@@ -368,17 +368,15 @@ const nodes = [1, 2, 0, 2, 0, 1, 3, 2];
       </g>
     </svg>
     <figcaption>
-      The five workspace crates across three strict acyclic layers. Rust programs can depend on{" "}
-      <code>networky-rs</code> alone; only Python uses <code>networky-py</code>.
+      The Python extension depends on all four Rust libraries. A Rust program that computes
+      only centrality needs <code>networky-rs</code> alone.
     </figcaption>
   </figure>
 
   <h2 id="workspace-crates">Crates</h2>
   <p>
-    Layers run from <code>L0</code> (core CSR topology and graph algorithms) through{" "}
-    <code>L1</code> (layouts, hypergraphs, and file I/O) to <code>L2</code> (Python bindings). A
-    crate depends only on crates in lower layers, so Cargo compiles sibling <code>L1</code> crates
-    in parallel and users pay only for the modules they import.
+    The core graph lives in <code>L0</code>. Each library in <code>L1</code> depends on the
+    core and can compile independently of its neighbors. The Python bindings occupy <code>L2</code>.
   </p>
 
   <div class="plt-table-wrap">
@@ -425,16 +423,15 @@ const nodes = [1, 2, 0, 2, 0, 1, 3, 2];
   <p>
     For external files, <a href={withBase("/api/rust-networky-io-read_str/")}><code>read_str</code></a>{" "}
     parses records into <a href={withBase("/api/rust-networky-io-graphdata/")}><code>GraphData</code></a>.
-    Calling <a href={withBase("/api/rust-networky-io-graphdata-to_network/")}><code>to_network</code></a>{" "}
-    returns the compact CSR graph together with the original node label vector so scores map back
-    to domain identifiers.
+    The method <a href={withBase("/api/rust-networky-io-graphdata-to_network/")}><code>to_network</code></a>{" "}
+    returns the CSR graph and its labels. Use the label at index <code>i</code> to identify the node with score <code>scores[i]</code>.
   </p>
 
   <h2 id="graph-storage">Graph storage</h2>
   <p>
-    <code>Network</code> stores adjacency in compressed sparse rows. Two consecutive entries in{" "}
-    <code>csr_offsets()</code> delimit a node's contiguous slice inside{" "}
-    <code>csr_neighbor_nodes()</code>. Select a node below to inspect its slice.
+    In compressed sparse row storage (CSR), row 2 starts at offset 4 and ends just before 7.
+    Subtract the entries in <code>csr_offsets()</code> to get the degree, 3. Read the same
+    range in <code>csr_neighbor_nodes()</code> to find the neighbors. Row 3 has only one entry.
   </p>
 
   <figure class="plt-diagram-plate plt-wide ny-csr-plate">
@@ -497,8 +494,8 @@ const nodes = [1, 2, 0, 2, 0, 1, 3, 2];
   <p>
     Each undirected edge contributes two half-edge entries.{" "}
     <a href={withBase("/api/rust-networky-network-neighbors/")}><code>neighbors</code></a> returns a
-    borrowed slice of <code>(node, edge)</code> pairs with zero allocation. Clones share topology
-    via <code>Arc</code> and own attributes independently. Use{" "}
+    slice of <code>(node, edge)</code> pairs without a copy. Clones share the topology through
+    <code>Arc</code>. Each clone owns its attributes. Use{" "}
     <a href={withBase("/api/rust-networky-dinetwork/")}><code>DiNetwork</code></a> when edge
     direction matters.
   </p>
@@ -508,8 +505,8 @@ const nodes = [1, 2, 0, 2, 0, 1, 3, 2];
 
   <h2 id="execution-pipeline">Execution pipeline</h2>
   <p>
-    Separating immutable storage, pure algorithmic solvers, and language bindings keeps graph
-    mutations out of inner loops and guarantees that Rust and Python produce identical numbers.
+    For exact betweenness on the karate club, each of the 34 members is a source.
+    All 34 searches share the same adjacency rows.
   </p>
 
   <ol class="plt-stages plt-wide">
@@ -526,14 +523,13 @@ const nodes = [1, 2, 0, 2, 0, 1, 3, 2];
   <h2 id="repeatable-layouts">Repeatable layouts</h2>
   <p>
     <a href={withBase("/api/rust-networky-layout-stresssgdoptions/")}><code>StressSgdOptions</code></a>{" "}
-    defaults to <code>seed: 42</code>, controlling pivot selection and constraint shuffling. By
-    default, Stress SGD uses exact shortest paths for connected components up to 2,000 nodes and a
-    sparse landmark approximation above that threshold.
+    uses <code>seed: 42</code> by default. The seed determines the pivots and the order of the constraints.
+    Stress SGD uses exact shortest paths in components of up to 2,000 nodes. In larger components it estimates distances from landmarks.
   </p>
   <p>
-    Record the graph, node order, crate version, seed, and options alongside exported coordinates.
-    Explore the <a href={withBase("/layouts")}>layout atlas</a> to hold topology fixed while
-    comparing geometric metrics across solvers.
+    Keep the node IDs alongside the coordinates. If you reorder the input, the same seed can
+    assign a different initial position to a given member. Compare the results in the
+    <a href={withBase("/layouts")}>layout atlas</a>.
   </p>
 </DocsLayout>
 

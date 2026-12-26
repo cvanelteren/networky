@@ -9,7 +9,7 @@ const random = graphs.find((g) => g.id === 'random')!
 const essays = [
   { href: '/insights/centrality-disagreement', label: 'Centrality is not one thing' },
   { href: '/insights/hypergraphs-beyond-cliques', label: 'Pairwise projections' },
-  { href: '/insights/layouts-and-illusions', label: 'Reading layouts' },
+  { href: '/insights/layouts-and-illusions', label: 'Layout choices' },
 ] as const
 
 const headings = [
@@ -21,8 +21,8 @@ const headings = [
 ---
 
 <DocsLayout
-  title="Reading Layouts Without Fooling Yourself"
-  seoTitle="Reading Layouts Without Fooling Yourself | Networky Insights"
+  title="What a Layout Shows"
+  seoTitle="What a Layout Shows | Networky Insights"
   description="Keep all 78 ties fixed. Move the 34 members around the page."
   section="Guide"
   tone="guide"
@@ -32,7 +32,7 @@ const headings = [
   <nav class="plt-crumb-bar plt-wide" aria-label="Breadcrumb">
     <a href={withBase('/insights')}>Insights</a>
     <span aria-hidden="true">/</span>
-    <span aria-current="page">Reading Layouts Without Fooling Yourself</span>
+    <span aria-current="page">What a Layout Shows</span>
   </nav>
 
   <nav class="plt-essay-switch plt-wide" aria-label="Insights essays">
@@ -105,8 +105,8 @@ const headings = [
 
   <h2 id="orientation">Which way is up?</h2>
   <p>
-    Reflection swaps left and right while preserving distances and crossings. In the onion layout,
-    wider outer rings give peripheral nodes more room. Count the nodes before judging group size.
+    A reflection swaps left and right. Distances and crossings stay the same. In the onion layout,
+    wider outer rings give peripheral nodes more room. A larger area can hold fewer nodes.
   </p>
 
   <h2 id="random-islands">Islands in a random graph</h2>

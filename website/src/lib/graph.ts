@@ -172,7 +172,7 @@ export function draw(g: Graph, p: Points, o: Drawing = {}) {
         1.8 * scale +
         '"><title>' +
         g.labels[i] +
-        ' — degree ' +
+        ', degree ' +
         g.scores[0][i] +
         '</title></circle>' +
         (label

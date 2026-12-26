@@ -5,7 +5,7 @@ import { withBase } from '../../lib/url'
 const essays = [
   { href: '/insights/centrality-disagreement', label: 'Centrality is not one thing' },
   { href: '/insights/hypergraphs-beyond-cliques', label: 'Pairwise projections' },
-  { href: '/insights/layouts-and-illusions', label: 'Reading layouts' },
+  { href: '/insights/layouts-and-illusions', label: 'Layout choices' },
 ] as const
 
 const headings = [
@@ -138,9 +138,9 @@ const headings = [
     the meetings at two. At one, even the private conversations form a connected chain.
   </p>
   <p>
-    Counting repeated pairs distinguishes these records. But one meeting of ABC and separate
-    conversations AB, AC and BC still give one count per pair. See real multi-party hypergraph
-    incidence layouts on the <a href={withBase('/layouts#hypergraphs')}>Layout atlas</a>.
+    Repeated pairs distinguish these records. A single meeting of ABC and separate conversations
+    AB, AC and BC still give one count per pair. The <a href={withBase('/layouts#hypergraphs')}>layout atlas</a>
+    shows both views of the same events.
   </p>
 
   <nav class="plt-pager plt-wide" aria-label="Essay navigation">
@@ -150,7 +150,7 @@ const headings = [
     </a>
     <a rel="next" class="plt-pager-link" href={withBase('/insights/layouts-and-illusions')}>
       <span class="plt-pager-dir">Next</span>
-      <span class="plt-pager-label">Reading Layouts Without Fooling Yourself</span>
+      <span class="plt-pager-label">What a Layout Shows</span>
     </a>
   </nav>
 </DocsLayout>

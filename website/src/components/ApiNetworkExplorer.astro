@@ -21,7 +21,7 @@ const clusters = graphs.map((cluster) => ({
     const place = { id: n.key, x: n.x, y: n.y, icon: thumbSrc(n.slug) };
     const guide = guides[n.slug];
     if (guide) {
-      return { ...place, href: withBase(guide.href), title: guide.name, desc: guide.text, meta: "Click to open the guide" };
+      return { ...place, href: withBase(guide.href), title: guide.name, desc: guide.text, meta: "Open guide" };
     }
     const entry = bySlug.get(n.slug);
     // A renamed symbol must stop the build, because it would leave a dead link.
@@ -34,7 +34,7 @@ const clusters = graphs.map((cluster) => ({
       desc: entry.desc || shortSignature(entry),
       meta: count > 0
         ? `${count} ${count === 1 ? "parameter" : "parameters"} - click for example & docs`
-        : "Click for signature & example",
+        : "View signature and example",
     };
   }),
 }));
@@ -56,7 +56,7 @@ const HUB = 50;
 
     <div class="plt-non-bar-right">
       <span class="plt-non-hint" data-non-hint>
-        Click a domain node to zoom into its symbol network
+        Related functions by topic
       </span>
       <button type="button" class="plt-non-back" data-non-back hidden>
         <svg class="plt-non-arrow" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M10.5 6H1.5M5 2.5L1.5 6L5 9.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -189,7 +189,7 @@ const HUB = 50;
               class="plt-non-subhub"
               style={`left: ${HUB}%; top: ${HUB}%;`}
               data-non-home
-              title="Click to return to all networks"
+              title="Back to all topics"
             >
               <strong>{c.title}</strong>
               <span><svg class="plt-non-arrow" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M10.5 6H1.5M5 2.5L1.5 6L5 9.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" /></svg> All networks</span>
@@ -218,11 +218,11 @@ const HUB = 50;
 
   <!-- Live Hover Inspection Footer -->
   <div class="plt-non-status" data-non-status aria-live="polite">
-    <strong data-status-title>Networky API network</strong>
+    <strong data-status-title>API map</strong>
     <span data-status-desc>
-      Start with any domain cluster, inspect its symbols, then click one to view parameters and a runnable example.
+      Each branch groups functions that work on the same kind of problem.
     </span>
-    <span class="plt-non-status-meta" data-status-meta>{clusters.length} sub-networks</span>
+    <span class="plt-non-status-meta" data-status-meta>{clusters.length} topics</span>
   </div>
 </div>
 
@@ -322,8 +322,8 @@ const HUB = 50;
       if (rootCrumb) rootCrumb.classList.toggle("is-current", isMeta);
       if (hintEl) {
         hintEl.textContent = isMeta
-          ? "Click a domain node to zoom into its symbol network"
-          : "Click any symbol to open its parameters and runnable example";
+          ? "Related functions by topic"
+          : "Parameters and examples";
       }
 
       if (isMeta) {
@@ -332,7 +332,7 @@ const HUB = 50;
         const count = activeLayer?.querySelectorAll(".plt-non-leaf").length || 0;
         setStatus(
           titlesById.get(target) || target,
-          "Hover a symbol to see its summary, or click to open its full parameter table and runnable example.",
+          "Each entry includes the arguments and a runnable example.",
           `${count} linked pages`
         );
       }

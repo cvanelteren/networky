@@ -37,7 +37,7 @@ const counts = [
   .join(', ')
 
 const headings = [
-  { slug: 'karate-club', text: 'Zachary’s Karate Club' },
+  { slug: 'karate-club', text: 'The karate club' },
   { slug: 'definition', text: 'Definition and complexity' },
   { slug: 'run', text: 'Run in Rust and Python' },
 ]
@@ -46,7 +46,7 @@ const headings = [
 <DocsLayout
   title={m.name + ' centrality'}
   seoTitle={m.name + ' Centrality in Rust & Python | Networky'}
-  description={m.question + ' ' + m.fact}
+  description={m.fact}
   section="Guide"
   tone="guide"
   headings={headings}
@@ -73,8 +73,8 @@ const headings = [
       }
     </nav>
 
-    <h2 id="karate-club">Zachary’s Karate Club</h2>
-    <p>{m.fact} Click any member in the graph or ranking list to inspect its exact score and rank.</p>
+    <h2 id="karate-club">The karate club</h2>
+    <p>{m.example}</p>
 
     <section class="plt-ct-demo plt-wide">
       <div class="plt-ct-art" id="club" set:html={diagram(m, true)} />
@@ -116,6 +116,8 @@ const headings = [
       </div>
     </section>
 
+    <p>{m.interpretation}</p>
+
     <h2 id="definition">Definition and complexity</h2>
     <div class="plt-proj-cards plt-wide">
       <div class="plt-proj-card">
@@ -124,7 +126,7 @@ const headings = [
         <p>{m.terms}</p>
       </div>
       <div class="plt-proj-card">
-        <h3>How it is computed</h3>
+        <h3>How Networky computes the score</h3>
         <p class="plt-ct-math">
           <var>{m.cost}</var>
         </p>
@@ -137,7 +139,7 @@ const headings = [
     <h2 id="run">Run in Rust and Python</h2>
     <div class="plt-ct-run-head plt-wide">
       <p>
-        Both frontends execute the same Rust implementation and return scores indexed by node ID.
+        Read the scores in member order. The first entry belongs to member 0, the last to member 33.
       </p>
       <div class="plt-ct-api-links">
         <a class="plt-btn" href={withBase(`/api/rust-networky-${m.rust}`)}>
@@ -174,9 +176,9 @@ const headings = [
             <span class="plt-pager-label">{next.name}</span>
           </a>
         ) : (
-          <a rel="next" class="plt-pager-link" href={withBase('/insights/centrality-disagreement')}>
+          <a rel="next" class="plt-pager-link" href={withBase('/cookbook#centrality')}>
             <span class="plt-pager-dir">Next</span>
-            <span class="plt-pager-label">Centrality disagreement</span>
+            <span class="plt-pager-label">Centrality recipes</span>
           </a>
         )
       }

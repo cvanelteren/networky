@@ -1,10 +1,19 @@
 import rawCatalog from '../../data/api_catalog.json'
+import websiteCopy from './_copy.json'
 import explorer from './_explorer.json'
 import { withBase } from '../../lib/url'
 
+// Keep upstream docstrings intact. A revision only applies to an exact match
+// in a prose field. New upstream wording falls back to the source by default.
+const revisions = new Map<string, string>(Object.entries(websiteCopy))
+const prose = new Set(['desc', 'body_html', 'desc_html', 'note', 'blurb', 'description'])
+function displayCopy(key: string, value: unknown) {
+  return typeof value === 'string' && prose.has(key) ? revisions.get(value) ?? value : value
+}
+
 // The catalog's HTML links to /api/ from the root, so move those links under the site base.
 const catalog: typeof rawCatalog = JSON.parse(
-  JSON.stringify(rawCatalog).replaceAll('href=\\"/api/', `href=\\"${withBase('/api/')}`),
+  JSON.stringify(rawCatalog, displayCopy).replaceAll('href=\\"/api/', `href=\\"${withBase('/api/')}`),
 )
 
 export type Entry = (typeof catalog.symbols)[number]
@@ -68,7 +77,7 @@ export const thumbOf = (entry: Entry) =>
 export const guides: Record<string, { name: string; text: string; href: string }> = {
   'guide-cookbook': {
     name: 'Cookbook',
-    text: 'Recipes in Rust and Python for paths, communities, seeded layouts, hypergraphs and graph data.',
+    text: 'Check a shortest path or test Leiden on a graph with known groups.',
     href: '/cookbook',
   },
   'guide-central': {
@@ -77,24 +86,24 @@ export const guides: Record<string, { name: string; text: string; href: string }
     href: '/centrality',
   },
   'guide-disagree': {
-    name: 'Scores disagree',
-    text: 'Member 33 has the most contacts. Member 0 has the shortest paths to everyone else on average.',
-    href: '/insights/centrality-disagreement',
+    name: 'Contacts and brokerage',
+    text: 'Member 33 has the most contacts. Member 0 lies on more shortest paths.',
+    href: '/centrality#compare',
   },
   'guide-atlas': {
     name: 'Layout atlas',
-    text: 'Compare 24 layouts across networks by stress, edge crossings and angular resolution.',
+    text: 'Compare 24 layouts on the same graph.',
     href: '/layouts',
   },
   'guide-reading': {
-    name: 'Reading layouts',
-    text: 'Keep all 78 ties fixed and move the 34 members around the page.',
-    href: '/insights/layouts-and-illusions',
+    name: 'Layout methods',
+    text: 'Compare layouts for groups and paths.',
+    href: '/how-about#layouts',
   },
   'guide-cliques': {
-    name: 'Beyond cliques',
-    text: 'Two meetings and five private conversations leave the same five pairs.',
-    href: '/insights/hypergraphs-beyond-cliques',
+    name: 'Shared guests',
+    text: 'Count how many guests two events have in common.',
+    href: '/cookbook#meetings',
   },
 }
 guides['guide-recipes'] = guides['guide-cookbook']

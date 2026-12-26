@@ -12,7 +12,7 @@ const essays = [
     title: 'Centrality Is Not One Thing',
     question: 'Who connects the two sides of a club?',
     summary:
-      'Compare five centrality definitions on Zachary’s Karate Club and the Florentine marriage network to see why degree and brokerage pick different leaders.',
+      'Degree and brokerage can pick different leaders in the same karate club.',
     graphIdx: 6,
     layoutKey: 'stress_sgd',
     hyper: false,
@@ -29,7 +29,7 @@ const essays = [
   },
   {
     slug: 'layouts-and-illusions',
-    title: 'Reading Layouts Without Fooling Yourself',
+    title: 'What a Layout Shows',
     question: 'What survives a change of layout?',
     summary:
       'Rotate, reflect, reseed, and switch layouts on the same fixed edge list to separate graph topology from drawing artifacts.',
@@ -93,8 +93,7 @@ const headings = [
 
   <h2 id="quickstart">Load Karate Club</h2>
   <p>
-    Every interactive experiment on these pages runs on datasets shipped inside Networky. Load
-    Zachary’s Karate Club in one call from Rust or Python to reproduce the rankings and drawings.
+    Networky includes the karate club data. Both examples reproduce the same network.
   </p>
 
   <CentralityCode

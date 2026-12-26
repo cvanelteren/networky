@@ -11,7 +11,7 @@ const headings = [
   { slug: "communities", text: "Detect communities" },
   { slug: "hypergraphs", text: "Hypergraphs" },
   { slug: "directed-weighted", text: "Directed and weighted networks" },
-  { slug: "graph-io", text: "Reading and writing graphs" },
+  { slug: "graph-io", text: "Graph files" },
   { slug: "next-steps", text: "Where to go next" },
 ];
 
@@ -261,9 +261,9 @@ const ioOutput = `nodes=4 edges=4`;
 ---
 
 <DocsLayout
-  title="Getting started"
+  title="Get started"
   seoTitle="Install Networky in Python or Rust | Fast Deterministic Graph Analysis"
-  description="Install Networky in Python or Rust, then build a graph, compute centrality and layouts, detect Leiden communities, analyze hypergraphs, and read or write graph files."
+  description="Join two triangles by a single edge. Each endpoint gains one neighbor and its betweenness rises from zero to 0.6."
   keywords="networky, cargo add networky-rs, rust graph library, python graph analysis, stress sgd layout, leiden community detection, hypergraph"
   section="Start"
   tone="start"
@@ -271,15 +271,13 @@ const ioOutput = `nodes=4 edges=4`;
 >
   <h2 id="install">Install</h2>
   <p>
-    Networky supports Python and Rust. Every example on this page has a tab for each, and choosing a
-    language switches all of them.
+    For Python, activate a virtual environment with Python 3.10 or later. NumPy is the only runtime
+    dependency. The GitHub install builds the extension locally and requires Git and Rust 1.88 or later.
   </p>
   <p>
-    Python needs 3.10 or later, with NumPy as the only runtime dependency. The PyPI package name is
-    pending, so install from GitHub; this builds the extension locally and needs Git and Rust 1.88 or
-    later. Rust needs 1.88 or later and uses the four crates published on{" "}
-    <a href="https://crates.io/crates/networky-rs" target="_blank" rel="noopener noreferrer">crates.io</a>.
-    The package is <code>networky-rs</code> and the import is <code>networky</code>.
+    For Rust, use 1.88 or later. Install <code>networky-rs</code> from{" "}
+    <a href="https://crates.io/crates/networky-rs" target="_blank" rel="noopener noreferrer">crates.io</a>
+    and import the library as <code>networky</code>. The other crates handle layouts, hypergraphs and files.
   </p>
 
   <PageCode
@@ -290,12 +288,12 @@ const ioOutput = `nodes=4 edges=4`;
     ]}
   />
 
-  <p>To work on the Python package from a source checkout, use maturin in a virtual environment:</p>
+  <p>For an editable Python install, use maturin in the virtual environment.</p>
 
   <Fragment set:html={highlight(pythonDevelop, "bash")} />
 
   <p>
-    For the Rust examples below, save a snippet as <code>src/main.rs</code> and run{" "}
+    For each Rust example, save the code as <code>src/main.rs</code> and run{" "}
     <code>cargo run --release</code>.
   </p>
 
@@ -303,85 +301,98 @@ const ioOutput = `nodes=4 edges=4`;
     <span id="python-quickstart"></span><span id="rust-quickstart"></span>Build a graph and measure it
   </h2>
   <p>
-    The example graph is two triangles joined by one bridge edge between nodes 2 and 3. Networks are
-    immutable, nodes are integers from <code>0</code> to <code>n - 1</code>, and scores follow node
-    order. The two bridge nodes score highest on betweenness, closeness, and PageRank.
+    Nodes 0, 1 and 2 form one triangle. Nodes 3, 4 and 5 form the other. Add the edge
+    <code>(2, 3)</code> and compare the rows for nodes 1 and 2.
   </p>
 
   <PageCode sync tabs={languages(buildPython, buildRust)} />
 
-  <p>Both languages print:</p>
-
   <Fragment set:html={output(buildOutput)} />
 
   <p>
-    In Python, edges can be any iterable of pairs or an array of shape <code>(m, 2)</code>, and{" "}
-    <code>ny.karate_club()</code> returns a ready-made network. In Rust, use{" "}
-    <code>networky::datasets::karate_club()</code>.
+    Of the ten pairs that exclude node 2, six span the bridge. Either node 0 or node 1 can reach
+    each of nodes 3, 4 and 5 only through node 2. That gives node 2 a score of 6/10. No shortest path between other nodes needs node 1.
+  </p>
+  <p>
+    Networky fixes the edges at construction. Node IDs run from <code>0</code> to <code>n - 1</code>,
+    so <code>degree[2]</code> belongs to node 2. Python accepts an iterable of pairs or an array
+    of shape <code>(m, 2)</code>.
   </p>
 
   <h2 id="layout">Compute a layout</h2>
   <p>
-    A layout assigns a 2D point to every node. This example compares ForceAtlas2, stress
-    minimization, and a spectral layout, all with seed 42 (the default in Rust). Lower normalized stress
-    means drawn distances follow graph distances more closely.
+    Nodes 0 and 5 lie three hops apart. A drawing that preserves hop distances puts them three
+    edge lengths apart. Normalized stress measures the error across all pairs at the best scale
+    for each drawing. Each layout uses seed 42.
   </p>
 
   <PageCode sync tabs={languages(layoutPython, layoutRust)} />
 
-  <p>Both languages print:</p>
-
   <Fragment set:html={output(layoutOutput)} />
 
+  <p>
+    Stress SGD comes closest here (0.001). To see where the layouts differ on a larger network,
+    compare the same pair of members in the <a href={withBase("/layouts")}>layout atlas</a>.
+  </p>
+
   <h2 id="communities">Detect communities</h2>
-  <p>Leiden splits the graph at the bridge, giving one community per triangle.</p>
+  <p>
+    Leiden assigns the two triangles to separate communities despite the bridge. The membership
+    array gives the community of each node in ID order.
+  </p>
 
   <PageCode sync tabs={languages(communityPython, communityRust)} />
 
-  <p>Both languages print:</p>
-
   <Fragment set:html={output(communityOutput)} />
+
+  <p>
+    The labels change at node 3. Each triangle has three internal edges and only one link to the
+    other triangle. At the default resolution, this partition has modularity 0.357.
+    Leiden refines each candidate group into connected pieces before it contracts them.
+    Each new node then represents a connected subgraph.
+  </p>
 
   <h2 id="hypergraphs">Hypergraphs</h2>
   <p>
-    A hypergraph records group membership directly instead of expanding each group into a clique.
-    Two meetings are 2-connected when they share at least two people.
+    Now consider two meetings with four guests each. An edge between two people tells you little about
+    who else attended. Store each guest list as one hyperedge. Here people 2 and 3 attend both
+    meetings, so the two events form one component at an overlap of two.
   </p>
 
   <PageCode sync tabs={languages(hyperPython, hyperRust)} />
-
-  <p>Both languages print:</p>
 
   <Fragment set:html={output(hyperOutput)} />
 
   <h2 id="directed-weighted">Directed and weighted networks</h2>
   <p>
-    Attach weights when you construct a network. Use <code>DiNetwork</code> when edge direction
-    matters, for example for trophic levels.
+    On a path of four nodes, the two middle nodes have the same degree. Give the outer edges
+    different weights and compare their PageRank scores. The second example uses a directed chain
+    to assign a trophic level to each node.
   </p>
 
   <PageCode sync tabs={languages(directedPython, directedRust)} />
 
-  <p>Both languages print:</p>
-
   <Fragment set:html={output(directedOutput)} />
 
-  <h2 id="graph-io">Reading and writing graphs</h2>
   <p>
-    Read a graph from text, write it as GraphML, and load the file again. Python uses{" "}
-    <code>networky.io</code>; Rust uses the <code>networky-io</code> crate. Both pick the file format
-    from the extension.
+    Node 1 receives more visits than node 2. In the directed chain each node after the first has
+    one predecessor, so its trophic level increases by one.
+  </p>
+
+  <h2 id="graph-io">Graph files</h2>
+  <p>
+    Write a triangle with one extra edge to GraphML and read the file back. Both libraries infer
+    the format from the extension. Expect four nodes and four edges. If your data include isolates,
+    start with a format that records nodes separately. A list of pairs omits every isolate.
   </p>
 
   <PageCode sync tabs={languages(ioPython, ioRust)} />
-
-  <p>Both languages print:</p>
 
   <Fragment set:html={output(ioOutput)} />
 
   <details>
     <summary>Supported file formats (11)</summary>
-    <p><code>networky-io</code> and <code>networky.io</code> support round-trip reading and writing for:</p>
+    <p><code>networky-io</code> and <code>networky.io</code> read and write these formats.</p>
     <ol>
       <li>Edge list (<code>.edgelist</code>, <code>.edges</code>, <code>.el</code>, <code>.txt</code>)</li>
       <li>CSV edge tables (<code>.csv</code>)</li>
@@ -400,28 +411,19 @@ const ioOutput = `nodes=4 edges=4`;
   <h2 id="next-steps">Where to go next</h2>
   <ul>
     <li>
-      <a href={withBase("/layouts")}>Layout atlas</a> — compare 2D and 3D layout solvers on the
-      same topology and inspect stress, crossing, and angular metrics.
+      <a href={withBase("/centrality")}>Compare centrality measures</a> on the karate club, where
+      degree and betweenness pick different members.
     </li>
     <li>
-      <a href={withBase("/centrality")}>Centrality</a> — choose the right path, spectral, walk,
-      spreading, or curvature score for your question.
+      Use the <a href={withBase("/cookbook")}>cookbook</a> to check how well Leiden recovers known groups.
     </li>
     <li>
-      <a href={withBase("/cookbook")}>Cookbook</a> — complete worked workflows in both Rust and
-      Python.
+      To move an existing analysis, start with the <a href={withBase("/migration")}>migration guide</a>.
+      The <a href={withBase("/api")}>API reference</a> lists the arguments for each method.
     </li>
     <li>
-      <a href={withBase("/migration")}>Migration guide</a> — port existing NetworkX, igraph, or
-      graph-tool code to Networky.
-    </li>
-    <li>
-      <a href={withBase("/api")}>API reference</a> — look up signatures, options, and return types
-      across Rust and Python.
-    </li>
-    <li>
-      <a href={withBase("/architecture")}>Architecture</a> — see how the 4 published Rust crates
-      and PyO3 extension share one immutable CSR representation.
+      Inspect the adjacency rows of the four-node graph in
+      <a href={withBase("/architecture#graph-storage")}>Graph storage</a>.
     </li>
   </ul>
 </DocsLayout>

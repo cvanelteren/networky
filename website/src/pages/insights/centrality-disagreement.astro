@@ -7,7 +7,7 @@ import { withBase } from '../../lib/url'
 const essays = [
   { href: '/insights/centrality-disagreement', label: 'Centrality is not one thing' },
   { href: '/insights/hypergraphs-beyond-cliques', label: 'Pairwise projections' },
-  { href: '/insights/layouts-and-illusions', label: 'Reading layouts' },
+  { href: '/insights/layouts-and-illusions', label: 'Layout choices' },
 ] as const
 
 const headings = [
@@ -48,8 +48,8 @@ const headings = [
 
   <h2 id="experiment">Interactive experiment</h2>
   <p>
-    Switch between Zachary’s Karate Club and the Florentine marriage network, then toggle the five
-    centrality definitions below. Select any row in the leaderboard to locate that node on the map.
+    The same five measures rank members of the karate club and families in the Florentine
+    marriage network. The map shows where each node sits among its neighbors.
   </p>
 
   <figure class="plt-showcase-plate plt-wide">
@@ -114,8 +114,8 @@ const headings = [
   </div>
 
   <p class="plt-source-note">
-    Networks from W. W. Zachary (1977), <em>Journal of Anthropological Research</em> 33, 452–473,
-    and R. L. Breiger and P. E. Pattison (1986), <em>Social Networks</em> 8, 215–256. The club uses
+    Networks from Zachary (1977), <em>Journal of Anthropological Research</em> 33, 452–473,
+    and Breiger and Pattison (1986), <em>Social Networks</em> 8, 215–256. The club uses
     zero-based identifiers.
   </p>
 
@@ -163,7 +163,7 @@ const headings = [
       isolines: true,
     })
     document.querySelector('#answer')!.textContent =
-      name + ' ' + meanings[measure] + '. Select a row to locate a node.'
+      name + ' ' + meanings[measure] + '. Select a row to find a node.'
 
     const list = document.querySelector('#scores')!
     list.replaceChildren(

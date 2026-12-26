@@ -54,7 +54,7 @@ async function checkNav(page, path, device, title, shot, audit) {
     await toggle.click()
     await page.waitForSelector('[data-sidebar][data-open="true"]')
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true')
-    assert.equal(await drawer.locator('.plt-sidebar-link:not(.plt-toc-link):visible').count(), 12)
+    assert.equal(await drawer.locator('.plt-sidebar-link:not(.plt-toc-link):visible').count(), 11)
     await page.waitForTimeout(300)
     await shot(title + '-drawer')
     await audit()
@@ -114,7 +114,7 @@ async function checkNav(page, path, device, title, shot, audit) {
   await page.click(topnav + ' [data-nav-dropdown-trigger]')
   const menu = page.locator(topnav + ' [data-nav-dropdown-menu] a')
   await menu.first().waitFor({ state: 'visible' })
-  assert.equal(await menu.count(), 5)
+  assert.equal(await menu.count(), 4)
   await page.waitForTimeout(250)
   for (const item of await menu.all())
     assert(
@@ -283,7 +283,7 @@ try {
           .map((el) => el.localName + '.' + el.className),
       )
       assert.deepEqual(styled, [], title + ' kicker or section bar')
-      if (blocks) {
+      const checkTheme = async () => {
         const correct = await page
           .locator('pre.astro-code:visible code :is([style*="--shiki-dark"], [style^="color:#"])')
           .first()
@@ -297,6 +297,7 @@ try {
           })
         assert(correct, title + ' theme')
       }
+      if (blocks && path !== '/layouts/') await checkTheme()
       await shot(title, path !== '/api/')
       results.push({ title, scrollWidth, blocks })
       if (path === '/' || path === '/getting-started/')
@@ -306,16 +307,16 @@ try {
         assert.equal(await page.innerText('.plt-hero h1'), 'Networky')
         assert.equal(
           await page.innerText('.plt-hero-slogan'),
-          'Fast network analysis and layout generator.',
+          'Network analysis in Python and Rust.',
         )
         assert.equal(await page.getAttribute('.plt-stage-btn-primary', 'href'), '/getting-started/')
         await page.locator('#graph').waitFor()
         assert.equal(await page.locator('#layouts [data-layout]').count(), 5)
         assert.equal(await page.locator('#metrics [data-metric]').count(), 5)
         assert.equal(await page.locator('[data-example]').count(), 5)
-        assert.match(await page.innerText('#annotations'), /Node 181 — #142/)
+        assert.match(await page.innerText('#annotations'), /Node 181, rank 142/)
         await page.click('[data-metric="1"]')
-        assert.match(await page.innerText('#annotations'), /Node 181 — #1\b/)
+        assert.match(await page.innerText('#annotations'), /Node 181, rank 1\b/)
         await page.waitForTimeout(720)
         await shot(title + '-bridge')
         const canvas = page.locator('#graph')
@@ -330,7 +331,7 @@ try {
           ),
         )
         await canvas.press('ArrowRight')
-        assert.match(await page.innerText('#annotations'), /Node 0 /)
+        assert.match(await page.innerText('#annotations'), /Node 0, rank /)
         await canvas.press('Escape')
         for (const tab of await page.locator('#layouts button,#metrics button').all()) {
           await tab.click()
@@ -493,10 +494,17 @@ try {
       if (['/migration/', '/how-about/', '/cookbook/'].includes(path)) {
         const box = page.locator('[data-embed-tabs]:has([role=tab]):visible').first()
         const tabs = await box.locator('[role=tab]').all()
-        assert.equal(tabs.length, path === '/how-about/' ? 0 : 2)
+        assert.equal(tabs.length, 2)
         for (const tab of tabs) {
           await tab.click()
           assert.equal(await tab.getAttribute('aria-selected'), 'true')
+          if (path !== '/migration/') {
+            const language = await tab.getAttribute('data-et-tab')
+            const groups = page.locator('main [data-et-sync]')
+            assert.equal(await groups.count(), path === '/how-about/' ? 7 : 9)
+            const selected = groups.locator('[aria-selected=true][data-et-tab="' + language + '"]')
+            assert.equal(await selected.count(), await groups.count())
+          }
           await copy(box.locator('.pc-copy'), box.locator('[data-run]:visible code'))
           await audit()
         }
@@ -504,39 +512,49 @@ try {
       if (path === '/layouts/') {
         assert.equal(await page.locator('.mini svg').count(), 24)
         assert.equal(await page.locator('[data-ly-card]').count(), 24)
+        assert.equal(await page.locator('main .plt-doc-lead').count(), 0)
+        const cards = page.locator('[data-ly-card]')
+        const columns = await page.locator('#gallery-grid').evaluate(
+          el => getComputedStyle(el).gridTemplateColumns.split(' ').length,
+        )
+        assert(device === 'mobile' ? columns === 1 : columns >= 3)
+        assert.equal(await cards.locator('.tile-use').count(), 24)
+        const gallery = () => cards.locator('.mini').evaluateAll((els) => els.map(el => el.innerHTML))
         const cases = await page.locator('#sample option').count()
-        for (let i = 0; i < cases; i++) {
-          await page.selectOption('#sample', { index: i })
-          assert.equal(await page.locator('.mini svg').count(), 24)
+        assert(cases > 1)
+        for (let i = 1; i <= cases; i++) {
+          const previous = await gallery()
+          await page.selectOption('#sample', { index: i % cases })
+          const current = await gallery()
+          assert.equal(current.length, 24)
+          assert(current.every((svg, k) => svg.includes('<svg') && svg !== previous[k]))
           await audit()
         }
-        for (let i = 0; i < 24; i++) {
-          await page.locator('.layout').first().selectOption({ index: i })
-          assert.doesNotMatch(await page.innerText('.plt-ly-guides'), /undefined|NaN|Infinity/)
+        const guide = page.locator('dialog[open]')
+        const sources = new Set()
+        for (const card of await cards.all()) {
+          await card.click()
+          if (!sources.size) {
+            await checkTheme()
+            await shot(title + '-example')
+          }
+          assert(await guide.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+          const name = await card.locator('.tile-name').evaluate(el => el.firstChild.textContent)
+          assert((await guide.locator('h3').innerText()).startsWith(name))
+          assert.doesNotMatch(await guide.locator('.stats').innerText(), /undefined|NaN|Infinity/)
+          assert.equal(await guide.locator('.stats strong').count(), 3)
+          for (const lang of ['Python', 'Rust']) {
+            await guide.locator('button[data-lang=' + lang + ']').click()
+            const code = guide.locator('[data-code=' + lang + ']')
+            assert(await code.isVisible())
+            sources.add(await code.textContent())
+            await copy(guide.locator('button.copy'), code)
+          }
           await audit()
+          await page.keyboard.press('Escape')
+          assert.equal(await guide.count(), 0)
         }
-        const guide = page.locator('.guide').first()
-        for (const lang of ['Python', 'Rust']) {
-          await guide.locator('button[data-lang=' + lang + ']').click()
-          assert(await guide.locator('[data-code=' + lang + ']').isVisible())
-          await copy(guide.locator('button.copy'), guide.locator('pre:visible code'))
-        }
-        await page.locator('[data-ly-card]').nth(5).locator('button').first().click()
-        const picks = () => page.locator('.layout').evaluateAll((els) => els.map((el) => el.value))
-        const before = await picks()
-        assert.equal(
-          await page
-            .locator('.layout')
-            .first()
-            .evaluate((el) => el.selectedIndex),
-          5,
-        )
-        await page.click('#swap')
-        assert.deepEqual(await picks(), before.reverse())
-        await page.click('#play')
-        await page.waitForFunction(
-          () => document.querySelector('.plt-ly-slider input[type=range]').value === '100',
-        )
+        assert.equal(sources.size, 48)
         const families = await page
           .locator('[data-ly-cat] option')
           .evaluateAll((els) => els.map((el) => el.value).filter(Boolean))
@@ -696,6 +714,7 @@ try {
         const target = await symbol.getAttribute('href')
         await symbol.click()
         await page.waitForURL(base + target)
+        await page.waitForLoadState('networkidle')
         await page.goBack()
         await level('core').waitFor({ state: 'visible' })
         await net.locator('.plt-non-crumb.is-root').click()

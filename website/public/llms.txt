@@ -22,7 +22,7 @@
 
 - [API reference](/api/): 896 symbols, 726 Rust and 170 Python, each with a signature, parameters and an executed example.
 - [Layouts](/layouts/): the layout algorithms side by side.
-- [Insights](/insights/): what the measures mean and when they disagree.
+- [Centrality](/centrality/): eight measures on the same karate club network.
 
 ## Core graphs and types
 

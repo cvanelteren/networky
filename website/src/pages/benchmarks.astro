@@ -7,8 +7,8 @@ import results from '../../public/benchmarks/results.json'
 
 const headings = [
   { slug: 'headline-results', text: 'Summary' },
-  { slug: 'comparison', text: 'Timing curves' },
-  { slug: 'summary', text: 'Timing table' },
+  { slug: 'comparison', text: 'Time per call' },
+  { slug: 'summary', text: 'Median times' },
   { slug: 'matrix', text: 'All measurements' },
   { slug: 'method', text: 'Method' },
   { slug: 'repeat', text: 'Run the benchmark' },
@@ -69,7 +69,7 @@ const benchFaq = [
   },
   {
     q: 'Why does PageRank look different?',
-    a: 'NetworkX builds a SciPy sparse representation inside its PageRank call. That work is timed. Networky can reuse its existing adjacency rows. Both allow up to 1,000 iterations.',
+    a: 'The timer includes the time NetworkX takes to build a sparse SciPy matrix. Networky reuses its adjacency rows. Both allow up to 1,000 iterations.',
   },
   {
     q: 'Why leave out layouts?',
@@ -125,10 +125,10 @@ function chartSource(task: keyof typeof charts) {
 >
   <h2 id="headline-results">Summary</h2>
   <p>
-    Each measurement times one Python call on an undirected Barabási–Albert graph already loaded in
-    memory, including creation of the native Python return value. We report the median wall time
-    across {repeats} alternating calls after 1 warmup run, with seed{' '}
-    {seed} and single-threaded execution.
+    At 1,024 nodes, closeness has the largest speed ratio.
+    Exact betweenness saves more time per call, about{' '}
+    {((largest.networkx - largest.networky) / 1000).toFixed(2)} seconds. Both libraries start
+    with the graph in memory. If you convert a graph for a single call, time that step too.
   </p>
 
   <table class="plt-bm-summary plt-wide">
@@ -144,10 +144,10 @@ function chartSource(task: keyof typeof charts) {
     </tbody>
   </table>
 
-  <h2 id="comparison">Timing curves</h2>
+  <h2 id="comparison">Time per call</h2>
   <p>
-    Select a workload to compare Networky {v.networky} and NetworkX {v.networkx} from 64 to 1,024 nodes.
-    The time axis is logarithmic.
+    The curves compare Networky {v.networky} and NetworkX {v.networkx} from 64 to 1,024 nodes.
+    The time axis is logarithmic. Equal vertical gaps show equal ratios of elapsed times.
   </p>
 
   <div class="plt-bm-panel plt-wide" data-bm-root>
@@ -205,13 +205,13 @@ function chartSource(task: keyof typeof charts) {
     }
   </div>
 
-  <h2 id="summary">Timing table</h2>
+  <h2 id="summary">Median times</h2>
   <p>
     Median wall time in milliseconds on the largest graph ({largest.nodes.toLocaleString('en-US')}{
       ' '
     }
-    nodes, {largest.edges.toLocaleString('en-US')} edges). Lower elapsed times are better. Ratios use
-    unrounded times.
+    nodes, {largest.edges.toLocaleString('en-US')} edges). We divide the unrounded NetworkX time by the
+    unrounded Networky time.
   </p>
 
   <div class="plt-table-wrap">
@@ -289,18 +289,18 @@ function chartSource(task: keyof typeof charts) {
 
   <h2 id="method">Method</h2>
   <p>
-    We generated one undirected Barabási–Albert graph per size with NetworkX, attaching three edges
-    per new node with seed {seed}. Networky received the same edge list and integer node IDs. The
-    two libraries ran in the same process, with numerical libraries and Rayon limited to one thread.
+    For each size, NetworkX generated one undirected Barabási–Albert graph with seed {seed}.
+    Each new node added three edges. Both packages used the same edge list and integer IDs in one process.
+    We limited Rayon and the numerical libraries to one thread.
   </p>
   <p>
-    One untimed call warmed up each implementation. Before measuring, the script compared every
-    node’s result with relative tolerance <code>1e-7</code> and absolute tolerance{' '}
+    The script ran each function once before the timer started. It checked the score at every node
+    with relative tolerance <code>1e-7</code> and absolute tolerance{' '}
     <code>1e-10</code>. All 25 comparisons passed.
   </p>
   <p>
     Each timed call includes the algorithm and creation of its native Python result, an array for
-    Networky or a dictionary for NetworkX. The order alternated over six rounds. Imports, graph
+    Networky or a dictionary for NetworkX. The order alternated over {repeats} rounds. Imports, graph
     construction, correctness checks and result cleanup fall outside the timer.
   </p>
   <p>

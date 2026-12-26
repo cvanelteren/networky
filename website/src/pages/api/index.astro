@@ -27,11 +27,16 @@ const COMMANDS: Record<string, string> = {
   io: "ny.io.read(path)",
 };
 
+const groupLabels: Record<string, string> = {
+  "Rewiring": "Edge edits",
+  "Clustering and distances": "Distances and clustering",
+};
+
 const sections = domains.map((domain) => ({
   ...domain,
   groups: domain.groups.map(({ title, slugs }) => ({
     id: groupId(domain.id, title),
-    title,
+    title: groupLabels[title] ?? title,
     items: byLanguage(pick(slugs)),
   })),
 }));
@@ -41,7 +46,7 @@ const packages = [
     name: "networky",
     install: "import networky as ny",
     kind: "Python package",
-    desc: "Python bindings to all four crates. Results are NumPy arrays, settings are keyword arguments, and errors are exceptions.",
+    desc: "Pass options as keyword arguments. Python returns scores as NumPy arrays and reports errors as exceptions.",
   },
   ...crates.map((crate) => ({
     name: crate.package,
@@ -52,7 +57,7 @@ const packages = [
 ];
 
 const headings = [
-  { slug: "concept-map", text: "API network of networks" },
+  { slug: "concept-map", text: "API map" },
   { slug: "rosetta", text: "Code examples" },
   ...domains.map((d) => ({ slug: d.id, text: `${d.title} (${d.count})` })),
   { slug: "packages", text: `Packages and crates (${packages.length})` },
@@ -70,7 +75,7 @@ const paramText = (count: number) => `${count} ${count === 1 ? "param" : "params
 <DocsLayout
   title="API reference"
   seoTitle="Networky API Reference | Python and Rust Network Analysis"
-  description={`Search all ${counts.total} public Networky API symbols across ${python} Python and ${rust} Rust entries, with parameters, return values and a runnable example for each.`}
+  description={`Find a Networky function by name or signature. Each of the ${counts.total} entries includes an example.`}
   keywords="networky api, python network analysis api, rust graph library api, centrality, community detection, graph layout, hypergraph"
   tone="ref"
   headings={headings}
@@ -78,10 +83,9 @@ const paramText = (count: number) => `${count} ${count === 1 ? "param" : "params
 >
   <!-- Interactive Network of Networks -->
   <section class="plt-api-section plt-wide" id="concept-map-wrap">
-    <h2 id="concept-map">API network of networks</h2>
+    <h2 id="concept-map">API map</h2>
     <p class="plt-api-blurb">
-      Click any domain cluster to open its sub-network of symbols, then click any symbol to open its
-      full parameter table and runnable example.
+      Each entry links to its counterpart in the other language when one exists.
     </p>
     <ApiNetworkExplorer />
   </section>
@@ -92,7 +96,7 @@ const paramText = (count: number) => `${count} ${count === 1 ? "param" : "params
       <input
         type="search"
         class="plt-api-search"
-        placeholder={`Search all ${counts.total} symbols: betweenness, leiden, stress_sgd, read_graphml...`}
+        placeholder={`Search ${counts.total} symbols by name or signature`}
         aria-label="Search API symbols, signatures and descriptions"
         autocomplete="off"
         spellcheck="false"
@@ -127,9 +131,8 @@ const paramText = (count: number) => `${count} ${count === 1 ? "param" : "params
   <section class="plt-api-section plt-wide" data-api-block="rosetta">
     <h2 id="rosetta">Code examples</h2>
     <p class="plt-api-blurb">
-      The Python package calls the Rust crates directly, so both languages run the same algorithms.
-      These two programs score the Karate Club by betweenness, compute a layout and print the same
-      result.
+      Compare the betweenness and coordinates of the same club member in Python and Rust.
+      Both programs call the same Rust functions.
     </p>
     <ApiLanguageGuide />
   </section>
@@ -145,7 +148,7 @@ const paramText = (count: number) => `${count} ${count === 1 ? "param" : "params
           <code class="plt-api-command">{COMMANDS[d.id]}</code>
         </div>
         <p class="plt-api-blurb">
-          {d.blurb} This section lists {d.python} Python and {d.rust} Rust symbols.
+          {d.blurb}
         </p>
 
         {d.groups.map(({ id, title, items }) => (
@@ -170,7 +173,6 @@ const paramText = (count: number) => `${count} ${count === 1 ? "param" : "params
                           </>
                         )}
                         {label(item.lang)}, {item.params.length > 0 ? paramText(item.params.length) : item.kind}
-                        {" ->"}
                       </span>
                     </dt>
                     <dd>
@@ -191,8 +193,8 @@ const paramText = (count: number) => `${count} ${count === 1 ? "param" : "params
   <section class="plt-api-section plt-wide" data-api-packages>
     <h2 id="packages">Packages and crates ({packages.length})</h2>
     <p class="plt-api-blurb">
-      Use the Python package for everything, or add only the crates you need. See
-      <a href={withBase("/getting-started")}>Getting started</a> for the install commands.
+      The Python package includes all four crates. Rust users can install each crate separately. See
+      <a href={withBase("/getting-started")}>Get started</a> for the install commands.
     </p>
 
     <dl class="plt-api-list">

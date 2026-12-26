@@ -15,8 +15,7 @@ export const GUIDE_NAV: NavItem[] = [
   { label: "Layouts", href: "/layouts" },
   { label: "Centrality", href: "/centrality" },
   { label: "Cookbook", href: "/cookbook" },
-  { label: "Insights", href: "/insights" },
-  { label: "How about", href: "/how-about" },
+  { label: "Methods", href: "/how-about" },
 ];
 
 export const TOP_NAV: NavItem[] = [
@@ -43,7 +42,7 @@ export const SIDEBAR_SECTIONS: SidebarSection[] = [
     tone: "start",
     items: [
       { label: "Overview", href: "/" },
-      { label: "Getting started", href: "/getting-started" },
+      { label: "Get started", href: "/getting-started" },
     ],
   },
   {
@@ -53,9 +52,8 @@ export const SIDEBAR_SECTIONS: SidebarSection[] = [
       { label: "Layouts", href: "/layouts" },
       { label: "Centrality", href: "/centrality" },
       { label: "Cookbook", href: "/cookbook" },
-      { label: "Insights", href: "/insights" },
       { label: "Migration", href: "/migration" },
-      { label: "How about", href: "/how-about" },
+      { label: "Methods", href: "/how-about" },
     ],
   },
   {
@@ -77,13 +75,12 @@ export const SIDEBAR_SECTIONS: SidebarSection[] = [
 ];
 
 export const PAGE_ORDER: NavItem[] = [
-  { label: "Getting started", href: "/getting-started" },
+  { label: "Get started", href: "/getting-started" },
   { label: "Layouts", href: "/layouts" },
   { label: "Centrality", href: "/centrality" },
   { label: "Cookbook", href: "/cookbook" },
-  { label: "Insights", href: "/insights" },
   { label: "Migration", href: "/migration" },
-  { label: "How about", href: "/how-about" },
+  { label: "Methods", href: "/how-about" },
   { label: "API reference", href: "/api" },
   { label: "Benchmarks", href: "/benchmarks" },
   { label: "Architecture", href: "/architecture" },

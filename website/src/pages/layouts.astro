@@ -13,7 +13,7 @@ const samples = graphs
 const examples = new Map<string, string>()
 for (const graph of samples) {
   for (const { id } of catalog) {
-    const pair = snippet(id, graph.root, graph.orders?.[id])
+    const pair = snippet(id, graph.orders?.[id])
     for (const lang of ['rust', 'python'] as const) {
       if (!examples.has(pair[lang])) {
         examples.set(
@@ -77,9 +77,7 @@ const hgData = hypergraphs.map((h) => ({
 }))
 
 const headings = [
-  { slug: 'compare', text: 'Compare layouts' },
-  { slug: 'notes', text: 'Algorithm notes' },
-  { slug: 'gallery', text: 'All 24 layouts' },
+  { slug: 'gallery', text: 'Graph layouts' },
   ...(hgData.length > 0 ? [{ slug: 'hypergraphs', text: 'Hypergraph incidence layouts' }] : []),
 ]
 ---
@@ -87,156 +85,23 @@ const headings = [
 <DocsLayout
   title="Layout atlas"
   seoTitle="Layout Atlas (24 Native Rust Graph Layouts) | Networky"
-  description={`Compare all 24 native Rust graph layouts side by side across ${samples.length} networks and ${hgData.length} hypergraphs by stress, edge crossings, and minimum angular resolution.`}
   section="Guide"
   tone="guide"
   headings={headings}
   wide={true}
 >
-  <h2 id="compare">Compare layouts</h2>
-  <p>
-    Pick any benchmark network and compare two layouts side by side. Drag the slider or animate to
-    interpolate between endpoints while keeping node colors (community) and sizes (degree) fixed.
-  </p>
-
-  <section class="plt-ly-stage plt-wide">
-    <div class="plt-ly-toolbar">
-      <label class="plt-ly-picker">
-        <span>Test graph</span>
-        <select id="sample">{samples.map((g) => <option>{g.name}</option>)}</select>
-      </label>
-      <output id="info" class="font-mono plt-ly-info"></output>
-      <a class="plt-ly-jump" href="#gallery">
-        <span>All 24 layouts</span>
-        <Icon name="down" />
-      </a>
-    </div>
-
-    <div class="plt-ly-pair">
-      {
-        ['A', 'B'].map((side, i) => (
-          <div class="pane plt-ly-pane">
-            <label class="plt-ly-pane-head">
-              <span class="plt-ly-tag">{side}</span>
-              <select class="layout" aria-label={'Layout ' + side}>
-                {catalog.map((c, j) => (
-                  <option selected={i === 0 ? j === 2 : j === 7}>{c.title}</option>
-                ))}
-              </select>
-            </label>
-            <div class="drawing plt-ly-drawing" />
-            <div class="plt-ly-stats">
-              {['Stress', 'Crossings', 'Min. angle'].map((label) => (
-                <span>
-                  {label} <strong />
-                </span>
-              ))}
-            </div>
-          </div>
-        ))
-      }
-    </div>
-
-    <div class="plt-ly-slider">
-      <button type="button" id="play" class="plt-btn">
-        <Icon name="play" />
-        <span>Animate</span>
-      </button>
-      <span class="font-mono plt-ly-end">A</span>
-      <input
-        type="range"
-        min="0"
-        max="100"
-        value="0"
-        aria-label="Interpolate the first drawing from A to B"
-      />
-      <span class="font-mono plt-ly-end">B</span>
-      <button
-        type="button"
-        id="swap"
-        class="plt-btn plt-ly-swap"
-        title="Swap layouts"
-        aria-label="Swap layouts"
-      >
-        <Icon name="swap" />
-      </button>
-    </div>
-
-    <p class="plt-ly-caption">
-      Color shows community, size shows degree. Scores refer to the endpoints.{' '}
-      <span id="dag-note" hidden>
-        The layered DAG uses directed arcs for Sugiyama and an undirected projection for the other
-        layouts and metrics.
-      </span>
-    </p>
-  </section>
-
-  <details class="plt-ly-help">
-    <summary>
-      <span>How to read the scores</span>
-      <Icon name="down" />
-    </summary>
-    <p>
-      <strong>Stress</strong> measures relative error in hop distances after optimal rescaling.
-      Lower is better.
-    </p>
-    <p>
-      <strong>Crossings</strong> count intersections between unrelated edges. Overlapping segments
-      can hide ties even at zero crossings.
-    </p>
-    <p>
-      <strong>Minimum angle</strong> measures the tightest gap between incident edges. Wider gaps
-      are easier to read.
-    </p>
-    <p>
-      Scores use the displayed projection, straight edges and arc tangents. Time estimates use
-      <code>n</code> nodes, <code>m</code> edges, <code>t</code> sweeps and <code>p</code> pivots.
-      <code>N</code> and <code>M</code> include dummy vertices and split edges.
-    </p>
-  </details>
-
-  <h2 id="notes">Algorithm notes</h2>
-  <p>
-    Build the input graph <code>g</code> in the <a href={withBase('/cookbook')}>cookbook</a>, then
-    run either selected layout in Rust or Python.
-  </p>
-
-  <div class="plt-ly-guides plt-wide">
-    {
-      [2, 7].map((i, idx) => (
-        <section class="guide plt-ly-guide">
-          <div class="plt-ly-guide-head">
-            <span class="plt-ly-tag">{idx === 0 ? 'A' : 'B'}</span>
-            <h3 />
-          </div>
-          <p class="plt-ly-what" />
-          <p class="plt-ly-when" />
-          <div class="note font-mono plt-ly-cost" />
-          <Code {...snippet(catalog[i].id)} />
-        </section>
-      ))
-    }
-  </div>
-
-  <h2 id="gallery">All 24 layouts</h2>
-  <p>
-    Filter by layout name, family, or benchmark graph. Choose <strong>A</strong> or{' '}
-    <strong>B</strong> on any card to load it into the comparison stage above. Scores show stress /
-    crossings / minimum angle.
-  </p>
-
-  <search class="plt-pt-toolbar plt-wide" data-ly-toolbar>
+  <search id="gallery" class="plt-pt-toolbar plt-wide" data-ly-toolbar>
     <input
       type="search"
-      placeholder="Search layout names or family"
-      aria-label="Search layout names or family"
+      placeholder="Find a layout"
+      aria-label="Find a layout"
       data-ly-search
     />
     <select aria-label="Filter by layout family" data-ly-cat>
       <option value="">All families</option>
       {familyDefs.map((f) => <option value={f.id}>{f.label}</option>)}
     </select>
-    <select id="second" aria-label="Select test graph">
+    <select id="sample" aria-label="Network for all layouts">
       {samples.map((g) => <option>{g.name}</option>)}
     </select>
     <output data-ly-count>{catalog.length} layouts</output>
@@ -249,53 +114,61 @@ const headings = [
 
   <div class="plt-pt-grid plt-wide" id="gallery-grid">
     {
-      catalog.map(({ id, title, what }, i) => {
+      catalog.map(({ id, title, what }) => {
         const fam = familyOf(id)
         return (
-          <figure
-            class="plt-ly-tile"
-            data-ly-card
-            data-family={fam}
+          <button type="button" class="plt-ly-tile" data-ly-card
+            aria-haspopup="dialog" data-family={fam}
             data-search={`${title} ${id} ${familyLabel[fam]} ${what}`.toLowerCase()}
           >
-            <div class="plt-ly-tile-inner">
-              <div class="plt-ly-tile-head">
-                <span class="font-mono plt-ly-num">{String(i + 1).padStart(2, '0')}</span>
-                <span class="plt-ly-fam">{familyLabel[fam]}</span>
-                <div class="send plt-ly-send">
-                  {['A', 'B'].map((s) => (
-                    <button type="button" aria-label={'Compare ' + title + ' as ' + s}>
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div class="mini plt-ly-mini" />
-              <div class="plt-ly-tile-meta">
-                <span class="plt-ly-tile-name">{title}</span>
-              </div>
-            </div>
-            <figcaption class="plt-ly-tile-foot">
-              <code class="result" />
-            </figcaption>
-          </figure>
+            <span class="mini" aria-hidden="true" />
+            <span class="tile-name">{title}<span>Code</span></span>
+            <span class="tile-use">{what}</span>
+          </button>
         )
       })
     }
   </div>
+
+  <dialog aria-labelledby="layout-name" data-no-copy>
+    <form method="dialog"><h3 id="layout-name" /><button class="plt-btn">Close</button></form>
+    <div class="drawing" />
+    <div class="stats">
+      <span>Stress <strong /></span>
+      <span>Crossings <strong /></span>
+      <span>Minimum angle <strong /></span>
+    </div>
+    <p class="note" />
+    <div class="cost font-mono" />
+    <p>The example prints the coordinates of member 0 in the karate club.
+      <a href={withBase('/cookbook')}>More examples</a></p>
+    <Code {...snippet(catalog[0].id)} />
+  </dialog>
+
+  <details>
+    <summary>How to read the scores <Icon name="down" /></summary>
+    <p>
+      Stress measures how well distances on the page match distances in hops after a change of scale.
+      A smaller value means a closer fit. Two edges can overlap even when the count of crossings is zero.
+      The minimum angle tells you how close two edges come as they leave the same node.
+    </p>
+    <p>
+      Scores refer to the view on the page. For arcs we use the angle between tangents.
+      Only Sugiyama uses the original directions in the layered graph.
+    </p>
+    <p>
+      Time estimates use <code>n</code> nodes, <code>m</code> edges, <code>t</code> sweeps and
+      <code>p</code> pivots. <code>N</code> and <code>M</code> include dummy nodes and split edges.
+    </p>
+  </details>
 
   {
     hgData.length > 0 && (
       <section class="plt-ly-hg-section plt-wide" id="hypergraphs">
         <h2>Hypergraph incidence layouts</h2>
         <p>
-          Hypergraphs connect arbitrary subsets of nodes through shared events. Toggle between the
-          native incidence layout (event squares linked to their participants) and the pairwise
-          clique expansion to see what collapses when groups become edges. Read more in{' '}
-          <a href={withBase('/insights/hypergraphs-beyond-cliques')}>
-            Why Pairwise Projections Destroy Group Structure
-          </a>
-          .
+          Two guests can attend several events together. In a simple graph they share one edge.
+          The <a href={withBase('/cookbook#meetings')}>Davis example</a> keeps each event separate.
         </p>
 
         <div class="plt-ly-hg-bar">
@@ -308,7 +181,7 @@ const headings = [
             </button>
           </div>
           <span class="plt-ly-hg-hint" id="hg-caption">
-            Amber squares mark hyperedges; spokes connect each event to its participants.
+            Each square represents one event.
           </span>
         </div>
 
@@ -323,8 +196,8 @@ const headings = [
               </div>
               <div class="plt-ly-hg-stage" data-hg-stage />
               <figcaption class="plt-showcase-caption" data-hg-desc>
-                Native incidence coordinates computed in Rust ({h.labels.length} nodes,{' '}
-                {h.members.length} events, {h.edges.length} clique-projected pairs).
+                The {h.labels.length} participants meet at{' '}
+                {h.members.length} events and form {h.edges.length} distinct pairs.
               </figcaption>
             </figure>
           ))}
@@ -366,143 +239,44 @@ const headings = [
     JSON.parse(document.querySelector('#examples')!.textContent!),
   )
   const graphs = readGraphs()
-  const samples = document.querySelectorAll<HTMLSelectElement>('#sample,#second')
-  const pick = document.querySelectorAll<HTMLSelectElement>('.layout')
-  const panes = document.querySelectorAll<HTMLElement>('.pane')
-  const guides = document.querySelectorAll<HTMLElement>('.guide')
-  const all = document.querySelectorAll<HTMLElement>('#gallery-grid [data-ly-card]')
-  const range = document.querySelector<HTMLInputElement>('.plt-ly-slider input[type="range"]')!
-  const play = document.querySelector<HTMLButtonElement>('#play')!
-
-  let animation = 0
-  function stop() {
-    cancelAnimationFrame(animation)
-    animation = 0
-    play.querySelector('span')!.textContent = 'Animate'
-  }
-
-  let previous = -1
-  let cache: { arc: number; p: number[][]; stats: string[] }[] = []
+  const sample = document.querySelector<HTMLSelectElement>('#sample')!
+  const all = document.querySelectorAll<HTMLButtonElement>('[data-ly-card]')
+  const dialog = document.querySelector<HTMLDialogElement>('dialog[aria-labelledby="layout-name"]')!
 
   function render() {
-    stop()
-    range.value = '0'
-    const g = graphs[samples[0].selectedIndex]
-    document.querySelector('#info')!.textContent =
-      g.labels.length + ' nodes / ' + g.edges.length + ' edges'
-    document.querySelector<HTMLElement>('#dag-note')!.hidden = g.id !== 'dag'
-    const refresh = previous !== samples[0].selectedIndex
-    previous = samples[0].selectedIndex
+    const g = graphs[sample.selectedIndex]
     const measure = evaluate(g)
-    const views = refresh
-      ? catalog.map(({ id }) => {
-          const arc = id === 'arc_layout' ? 1 : 0
-          const p = fit(g.positions[id], 540, 310, 26).map(([x, y]) => [x, y + arc * 104])
-          return { arc, p, stats: measure(p, !!arc) }
-        })
-      : cache
-    cache = views
-
-    const paint = (i: number, j: number, t = 0) => {
-      const a = views[j]
-      const b = views[pick[1].selectedIndex]
-      const p = t === 0 ? a.p : a.p.map((q, u) => q.map((x, k) => x + (b.p[u][k] - x) * t))
-      panes[i].querySelector('.drawing')!.innerHTML = draw(g, p, {
-        w: 540,
-        h: 310,
-        arc: a.arc * (1 - t) + b.arc * t,
-        size: 0.65 - 0.26 * (a.arc * (1 - t) + b.arc * t),
-      })
-    }
-
-    const mix = (v: number) => {
-      range.value = String(v)
-      paint(0, pick[0].selectedIndex, v / 100)
-    }
-
-    range.oninput = () => {
-      stop()
-      mix(+range.value)
-    }
-
-    play.onclick = () => {
-      if (animation) {
-        stop()
-        return
-      }
-      const start = performance.now()
-      const from = +range.value >= 100 ? 0 : +range.value
-      play.querySelector('span')!.textContent = 'Pause'
-      const frame = (now: number) => {
-        const u = Math.min(1, (now - start) / 1800)
-        mix(from + ((100 - from) * (1 - Math.cos(Math.PI * u))) / 2)
-        if (u < 1) animation = requestAnimationFrame(frame)
-        else stop()
-      }
-      animation = requestAnimationFrame(frame)
-    }
-
-    pick.forEach((select, i) => {
-      const j = select.selectedIndex
-      const c = catalog[j]
-      const guide = guides[i]
-      paint(i, j)
-      panes[i].querySelectorAll('strong').forEach((el, k) => (el.textContent = views[j].stats[k]))
-      guide.setAttribute('aria-label', 'View ' + (i ? 'B' : 'A'))
-      guide.querySelector('h3')!.textContent = c.title
-      guide.querySelector('.plt-ly-what')!.textContent =
-        c.what + (g.orders?.[c.id] ? ' Order by ' + g.orders[c.id].toLowerCase() + ' rank.' : '')
-      guide.querySelector('.plt-ly-when')!.textContent =
-        g.id === 'dag' && c.id === 'sugiyama_layout'
-          ? 'Follow the original directed dependencies from layer to layer. Straight chords omit the routing bends.'
-          : c.when
-      guide.querySelector('.note')!.textContent = c.cost
-      const code = snippet(c.id, g.root, g.orders?.[c.id])
-      for (const source of [code.rust, code.python]) {
-        const lang = source === code.rust ? 'Rust' : 'Python'
-        const pre = guide.querySelector('[data-code=' + lang + ']')!.closest('pre')!
-        const hidden = pre.hidden
-        pre.outerHTML = highlighted.get(source)!
-        guide.querySelector('[data-code=' + lang + ']')!.closest('pre')!.hidden = hidden
-      }
-    })
-
-    all.forEach((item, i) => {
-      const v = views[i]
-      if (refresh) {
-        item.querySelector('.mini')!.innerHTML = draw(g, v.p, {
-          w: 540,
-          h: 310,
-          arc: v.arc,
-          size: v.arc ? 0.42 : 0.74,
-        })
-      }
-      item.querySelector('.result')!.textContent = v.stats.join(' / ')
-      item.querySelectorAll<HTMLButtonElement>('.send button').forEach((b, k) => {
-        b.setAttribute('aria-pressed', String(i === pick[k].selectedIndex))
-        b.onclick = () => {
-          pick[k].selectedIndex = i
-          render()
-          pick[k].focus({ preventScroll: true })
-          document.querySelector('#compare')!.scrollIntoView()
+    all.forEach((card, i) => {
+      const c = catalog[i]
+      const arc = c.id === 'arc_layout' ? 1 : 0
+      const points = fit(g.positions[c.id], 540, 310, 26).map(([x, y]) => [x, y + arc * 104])
+      const svg = draw(g, points, { w: 540, h: 310, arc, size: arc ? 0.42 : 0.74 })
+      card.querySelector('.mini')!.innerHTML = svg
+      card.onclick = () => {
+        dialog.querySelector('h3')!.textContent = c.title + ' on ' + sample.selectedOptions[0].text
+        dialog.querySelector('.drawing')!.innerHTML = svg
+        const scores = measure(points, !!arc)
+        dialog.querySelectorAll('.stats strong').forEach((el, k) => (el.textContent = scores[k]))
+        const order = g.orders?.[c.id]
+        dialog.querySelector('.note')!.textContent =
+          g.id === 'dag' && c.id === 'sugiyama_layout'
+            ? 'The layers follow the original dependencies. Each line connects the endpoints directly.'
+            : c.when + (order ? ' The nodes follow ' + order.toLowerCase() + ' order.' : '')
+        dialog.querySelector('.cost')!.textContent = c.cost
+        const code = snippet(c.id, order)
+        for (const lang of ['Rust', 'Python']) {
+          const selector = '[data-code=' + lang + ']'
+          const pre = dialog.querySelector(selector)!.closest('pre')!
+          const hidden = pre.hidden
+          pre.outerHTML = highlighted.get(lang === 'Rust' ? code.rust : code.python)!
+          dialog.querySelector(selector)!.closest('pre')!.hidden = hidden
         }
-      })
+        dialog.showModal()
+        dialog.scrollTop = 0
+      }
     })
   }
-
-  samples.forEach((s) => {
-    s.onchange = () => {
-      samples.forEach((m) => (m.selectedIndex = s.selectedIndex))
-      render()
-    }
-  })
-  pick.forEach((s) => (s.onchange = render))
-  document.querySelector<HTMLButtonElement>('#swap')!.onclick = () => {
-    const j = pick[0].selectedIndex
-    pick[0].selectedIndex = pick[1].selectedIndex
-    pick[1].selectedIndex = j
-    render()
-  }
+  sample.onchange = render
 
   // Plotato plot-types.astro gallery filter toolbar
   const toolbar = document.querySelector('[data-ly-toolbar]')
@@ -561,8 +335,8 @@ const headings = [
       if (hgCaption) {
         hgCaption.textContent =
           hgMode === 'incidence'
-            ? 'Amber squares mark hyperedges; spokes connect each event to its participants.'
-            : 'Clique expansion links every pair sharing an event, erasing group sizes.'
+            ? 'Each square represents one event.'
+            : 'A line joins two people if they attended at least one event together.'
       }
       for (const h of hgs) {
         const card = document.querySelector<HTMLElement>(`[data-hg-card="${h.id}"]`)
@@ -633,261 +407,6 @@ const headings = [
 </script>
 
 <style>
-  /* Comparison stage */
-  .plt-ly-stage {
-    margin: 1.25rem 0 1.5rem;
-  }
-
-  .plt-ly-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 1.25rem;
-    padding-bottom: 0.85rem;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 1.25rem;
-  }
-
-  .plt-ly-picker {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.65rem;
-    font-size: var(--text-sm);
-    font-weight: 500;
-    color: var(--ink-muted);
-  }
-
-  .plt-ly-picker select {
-    padding: 0.42rem 0.65rem;
-    border: 1px solid var(--border-strong);
-    border-radius: 4px;
-    background: var(--bg-elevated);
-    color: var(--ink);
-    font-size: 0.9rem;
-    cursor: pointer;
-  }
-
-  .plt-ly-info {
-    font-size: 0.82rem;
-    color: var(--ink-muted);
-  }
-
-  .plt-ly-jump {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: var(--text-sm);
-    font-weight: 500;
-    color: var(--accent) !important;
-    text-decoration: none !important;
-  }
-
-  .plt-ly-jump:hover {
-    text-decoration: underline !important;
-    text-underline-offset: 0.2em;
-  }
-
-  .plt-ly-jump :global(.icon) {
-    width: 15px;
-    height: 15px;
-  }
-
-  .plt-ly-pair {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem;
-    margin-bottom: 1rem;
-  }
-
-  .plt-ly-pane {
-    padding: 0.85rem 1rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--bg-elevated);
-    min-width: 0;
-  }
-
-  .plt-ly-pane-head {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin-bottom: 0.6rem;
-  }
-
-  .plt-ly-tag {
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    font-weight: 600;
-    color: var(--accent);
-    padding: 0.14rem 0.5rem;
-    border: 1px solid var(--accent-border);
-    border-radius: 4px;
-    background: var(--accent-soft);
-    flex-shrink: 0;
-  }
-
-  .plt-ly-pane select {
-    flex: 1;
-    min-width: 0;
-    padding: 0.2rem 0.35rem;
-    border: 1px solid transparent;
-    border-radius: 4px;
-    background: transparent;
-    color: var(--ink);
-    font-family: var(--font-serif);
-    font-size: clamp(1.05rem, 1.6vw, 1.32rem);
-    font-weight: 400;
-    line-height: 1.25;
-    cursor: pointer;
-  }
-
-  .plt-ly-pane select:hover,
-  .plt-ly-pane select:focus-visible {
-    border-color: var(--border-strong);
-    background: var(--bg);
-  }
-
-  .plt-ly-pane option,
-  .plt-ly-picker option,
-  .plt-pt-toolbar option {
-    background: var(--bg);
-    color: var(--ink);
-    font-family: var(--font-sans);
-    font-size: 0.92rem;
-  }
-
-  .plt-ly-drawing {
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: var(--bg);
-    margin: 0.55rem 0 0.75rem;
-    overflow: hidden;
-  }
-
-  .plt-ly-stats {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 0.5rem 0.75rem;
-    padding-top: 0.6rem;
-    border-top: 1px solid var(--border);
-    font-size: 0.82rem;
-    color: var(--ink-muted);
-  }
-
-  .plt-ly-stats strong {
-    font-family: var(--font-mono);
-    font-size: 0.82rem;
-    font-weight: 500;
-    color: var(--ink);
-    margin-left: 0.25rem;
-  }
-
-  .plt-ly-slider {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    padding: 0.65rem 0.9rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--bg-elevated);
-    margin-bottom: 0.85rem;
-  }
-
-  .plt-ly-slider input[type='range'] {
-    flex: 1;
-    min-width: 40px;
-    accent-color: var(--accent);
-    cursor: pointer;
-  }
-
-  .plt-ly-end {
-    font-size: 0.82rem;
-    color: var(--ink-muted);
-  }
-
-  .plt-ly-slider .plt-btn {
-    padding: 0.42rem 0.85rem;
-    font-size: 0.84rem;
-  }
-
-  .plt-ly-slider .plt-btn :global(.icon) {
-    width: 15px;
-    height: 15px;
-  }
-
-  .plt-ly-swap {
-    padding: 0.42rem 0.55rem !important;
-  }
-
-  .plt-ly-caption {
-    margin: 0 !important;
-    font-size: var(--text-sm);
-    line-height: 1.55;
-    color: var(--ink-muted);
-  }
-
-  .plt-ly-help {
-    margin: 0.75rem 0 0;
-  }
-
-  .plt-ly-help summary :global(.icon) {
-    width: 16px;
-    height: 16px;
-  }
-
-  /* Algorithm notes 2-up cards */
-  .plt-ly-guides {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem;
-    margin: 1.25rem 0 2rem;
-  }
-
-  .plt-ly-guide {
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-    min-width: 0;
-    padding: 1.1rem 1.15rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--bg-elevated);
-  }
-
-  .plt-ly-guide-head {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-  }
-
-  .plt-ly-guide h3 {
-    margin: 0 !important;
-    font-family: var(--font-serif);
-    font-size: 1.28rem;
-    font-weight: 400;
-    color: var(--ink);
-  }
-
-  .plt-ly-guide p {
-    margin: 0 !important;
-    font-size: 0.9rem;
-    line-height: 1.56;
-    color: var(--ink-secondary);
-  }
-
-  .plt-ly-guide .plt-ly-when {
-    color: var(--ink-muted);
-  }
-
-  .plt-ly-cost {
-    margin-top: auto;
-    font-size: 0.78rem;
-    color: var(--ink-muted);
-  }
-
   /* Plotato plot-types.astro gallery toolbar & grid */
   .plt-pt-toolbar {
     display: grid;
@@ -938,108 +457,71 @@ const headings = [
 
   .plt-pt-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
     gap: 1.5rem 1.25rem;
     margin-bottom: 2.5rem;
   }
 
   .plt-ly-tile {
-    margin: 0;
     display: flex;
     flex-direction: column;
+    text-align: left;
+    padding: 0;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    background: var(--bg-elevated);
+    color: var(--ink);
+    cursor: pointer;
   }
-
-  .plt-ly-tile-inner {
+  .plt-ly-tile[hidden] { display: none; }
+  .plt-ly-tile:is(:hover, :focus-visible) { border-color: var(--accent); }
+  .mini, .drawing {
+    width: 100%;
+    background: #101b24;
+    aspect-ratio: 540 / 310;
+  }
+  .mini :global(svg), .drawing :global(svg), .plt-ly-hg-stage :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .tile-name, dialog form, .stats {
     display: flex;
-    flex-direction: column;
+    align-items: baseline;
+    justify-content: space-between;
     gap: 0.5rem;
-    padding: 0.55rem 0.55rem 0.6rem;
-    border: 1px solid var(--border-subtle);
+  }
+  .tile-name {
+    font: 1.15rem/1.3 var(--font-serif);
+    padding: 0.8rem 0.95rem 0.3rem;
+    width: 100%;
+  }
+  .tile-name span { color: var(--accent); font: 0.8rem var(--font-sans); }
+  .tile-use, .stats, .cost {
+    font-size: 0.88rem;
+    line-height: 1.45;
+    color: var(--ink-muted);
+  }
+  .tile-use { padding: 0 0.95rem 0.95rem; }
+  dialog {
+    margin: auto;
+    width: min(94vw, 39rem);
+    max-height: 92dvh;
+    padding: 1.1rem;
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
     background: var(--bg-elevated);
-    transition: border-color 150ms ease, background-color 150ms ease;
-  }
-
-  .plt-ly-tile-inner:hover {
-    border-color: var(--accent-border);
-    background: var(--accent-soft);
-  }
-
-  .plt-ly-tile-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.45rem;
-  }
-
-  .plt-ly-num {
-    font-size: 0.76rem;
-    color: var(--ink-muted);
-  }
-
-  .plt-ly-fam {
-    margin-right: auto;
-    font-size: 0.74rem;
-    color: var(--ink-subtle);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .plt-ly-send {
-    display: inline-flex;
-    gap: 4px;
-    flex-shrink: 0;
-  }
-
-  .plt-ly-send button {
-    width: 26px;
-    height: 24px;
-    border: 1px solid var(--border-strong);
-    border-radius: 4px;
-    background: var(--bg);
-    color: var(--ink-secondary);
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    cursor: pointer;
-    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-  }
-
-  .plt-ly-send button:hover,
-  .plt-ly-send button[aria-pressed='true'] {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-ink);
-  }
-
-  .plt-ly-mini {
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: var(--bg);
-    overflow: hidden;
-  }
-
-  .plt-ly-tile-meta {
-    padding: 0 0.15rem;
-  }
-
-  .plt-ly-tile-name {
-    font-family: var(--font-serif);
-    font-size: 1.06rem;
-    font-weight: 400;
     color: var(--ink);
-    line-height: 1.25;
+    overscroll-behavior: contain;
   }
-
-  .plt-ly-tile-foot {
-    margin: 0.4rem 0.55rem 0;
-  }
-
-  .plt-ly-tile-foot code {
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    color: var(--ink-muted);
-  }
+  dialog::backdrop { background: rgb(3 9 15 / 78%); }
+  dialog form { align-items: center; margin-bottom: 0.75rem; }
+  dialog form h3 { margin: 0 !important; }
+  .stats { flex-wrap: wrap; margin-top: 0.75rem; }
+  .stats strong { color: var(--ink); }
+  dialog p { font-size: 0.95rem; }
+  dialog .stats, dialog .cost { margin-bottom: 0.65rem; }
 
   /* Hypergraph showcase plates (Plotato projections.astro style) */
   .plt-ly-hg-section {
@@ -1151,8 +633,6 @@ const headings = [
   }
 
   @media (max-width: 820px) {
-    .plt-ly-pair,
-    .plt-ly-guides,
     .plt-ly-hg-grid {
       grid-template-columns: minmax(0, 1fr);
     }

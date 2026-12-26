@@ -45,7 +45,7 @@ const resolvedParams = entry.params.map((p, idx) => ({
   key: String(idx),
   anchor: `param-${p.name}`,
   suffix: entry.lang === "rust" ? `: ${p.type}` : p.default && `=${p.default}`,
-  resolvedDesc: p.desc_html || "Passed directly to the Rust function.",
+  resolvedDesc: p.desc_html || "The Rust function receives this value directly.",
 }));
 
 const returnsDesc = describeReturn(entry);
@@ -126,7 +126,7 @@ const headings = [
   wide={true}
 >
   <nav class="plt-crumb plt-wide" aria-label="Breadcrumb">
-    <a href={withBase("/api")}>All networks</a>
+    <a href={withBase("/api")}>API map</a>
     <span aria-hidden="true">/</span>
     <a href={withBase(`/api?net=${network.id}`)}>{network.title}</a>
     <span aria-hidden="true">/</span>
@@ -167,7 +167,7 @@ const headings = [
                 </span>
               </div>
               <p class="plt-tip-desc" data-tip-desc></p>
-              <span class="plt-tip-hint" data-tip-hint>Click to pin</span>
+              <span class="plt-tip-hint" data-tip-hint>Pin details</span>
             </div>
 
             <div
@@ -228,8 +228,6 @@ const headings = [
                     </svg>
                     <span>All parameters ({resolvedParams.length})</span>
                   </span>
-                  <span class="plt-sig-hint plt-sig-hint-pointer">Hover or click a parameter to inspect</span>
-                  <span class="plt-sig-hint plt-sig-hint-touch">Tap a parameter to inspect</span>
                 </summary>
                 <dl class="plt-param-list">
                   {resolvedParams.map((p) => (
@@ -514,7 +512,7 @@ const headings = [
       tooltip.dataset.kind = item.kind;
       populateHeader(item, tipName, tipType, tipDefault, tipDefaultVal, tipDesc);
       if (tipHint) {
-        tipHint.textContent = pinnedKey ? "Click to switch" : "Click to pin";
+        tipHint.textContent = pinnedKey ? "Switch parameter" : "Pin details";
       }
 
       tooltip.hidden = false;
@@ -991,25 +989,6 @@ const headings = [
     color: var(--accent);
   }
 
-  .plt-sig-hint {
-    font-size: 0.76rem;
-    color: var(--ink-subtle);
-  }
-
-  .plt-sig-hint-touch {
-    display: none;
-  }
-
-  @media (hover: none) {
-    .plt-sig-hint-pointer {
-      display: none;
-    }
-
-    .plt-sig-hint-touch {
-      display: inline;
-    }
-  }
-
   .plt-param-list,
   .plt-param-list dd,
   .plt-see-list,
@@ -1214,9 +1193,6 @@ const headings = [
       grid-template-columns: 1fr;
     }
 
-    .plt-sig-hint {
-      display: none;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {

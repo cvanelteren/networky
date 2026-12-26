@@ -9,7 +9,7 @@ const headings = [
   { slug: "no-spam", text: "Bulk generation and spam" },
   { slug: "verification", text: "Verification and Lean 4 proofs" },
   { slug: "attribution", text: "Attribution and licensing" },
-  { slug: "spirit", text: "Spirit of this policy" },
+  { slug: "spirit", text: "Questions about contributions" },
 ];
 
 const repoBase = "https://github.com/cvanelteren/networky/blob/main/";
@@ -40,51 +40,41 @@ const licenseFiles = [
   { file: "LICENSE", purpose: "Apache License 2.0" },
   { file: "NOTICE", purpose: "Project attribution notice required on redistribution" },
   { file: "LICENSE-THIRD-PARTY", purpose: "Third-party algorithm terms and credits" },
-  { file: "CITATION.cff", purpose: "Citation metadata for academic and research use" },
+  { file: "CITATION.cff", purpose: "How to cite Networky" },
 ];
 ---
 
 <DocsLayout
   title="AI policy"
   seoTitle="AI Policy, Verification & Licensing | Networky"
-  description="Guidelines for using AI tools, running Rust, Python, and Lean 4 checks, and preserving Apache-2.0 attribution when contributing to Networky."
   keywords="networky ai policy, open source ai contribution guidelines, lean 4 verification, apache 2.0 attribution"
   section="Reference"
   tone="ref"
   headings={headings}
 >
   <p>
-    Networky welcomes contributions from developers and researchers at all skill levels, including
-    those who use AI tools as part of their workflow. To keep contributions trustworthy and to help
-    new contributors genuinely learn the codebase, we ask that you follow these guidelines.
+    You can use AI to help with most contributions. Tell reviewers where you used it and how
+    you checked the result. We reserve <em>good first issue</em> tasks for people who want to
+    learn the code themselves.
   </p>
 
   <h2 id="good-first-issues">Good first issues</h2>
   <p>
-    <strong>Good first issues must be written by humans.</strong> Issues labelled{" "}
-    <em>good first issue</em> are intentionally kept for people getting familiar with the crates
-    and algorithms. Scope, trace, and solve them yourself rather than handing them wholesale to an
-    assistant. Reducing a failing graph until removing one more edge makes the bug disappear is one
-    of the fastest ways to build a mental model of the codebase and produces the best regression
-    tests.
+    Write, investigate and solve these issues yourself. For a graph that gives the wrong answer,
+    try to remove one edge at a time. When the error disappears, put the last edge back.
+    The smaller graph often makes a good regression test.
   </p>
 
   <h2 id="ai-assisted-contributions">AI-assisted contributions</h2>
-  <p>
-    <strong>AI-assisted contributions are welcome for other issues</strong>, provided that:
-  </p>
+  <p>For other issues, include a short note about AI use in your pull request.</p>
   <ul>
     <li>
-      You understand and can explain every change in your diff, including generated code and
-      numerical edge cases. Maintainers may ask questions during review; if you cannot answer them
-      the PR will be closed.
+      Be ready to explain every change, even for numerical edge cases. If you cannot answer
+      the reviewer's questions, the maintainers will close the pull request.
     </li>
     <li>
-      You disclose AI assistance in the PR description (a one-line note is fine).
-    </li>
-    <li>
-      The code meets the same quality bar as any other contribution — deterministic, tested, and
-      consistent with the repository style.
+      Follow the repository style. Add tests and check that the same inputs and seed give
+      the same result.
     </li>
   </ul>
 
@@ -98,10 +88,10 @@ const licenseFiles = [
 
   <h2 id="no-spam">Bulk generation and spam</h2>
   <p>
-    <strong>AI must not be used to bulk-generate issues, comments, or spam.</strong> Search{" "}
-    <a href="https://github.com/cvanelteren/networky/issues" target="_blank" rel="noopener noreferrer">existing issues</a>{" "}
-    before opening a new one. Automated issue creation or low-effort AI-generated pull requests
-    will be closed and may result in being blocked from the repository.
+    Do not use AI to post issues or comments in bulk. Check the{" "}
+    <a href="https://github.com/cvanelteren/networky/issues" target="_blank" rel="noopener noreferrer">issue tracker</a>{" "}
+    for duplicates first. Maintainers close automated issues and low-effort AI pull requests.
+    They may also block the account.
   </p>
 
   <h2 id="verification">Verification and Lean 4 proofs</h2>
@@ -118,16 +108,16 @@ const licenseFiles = [
     <summary>Verification checklists by area</summary>
     <ul>
       <li>
-        <strong>Centrality and graph algorithms:</strong> compare scores by node ID, matching
-        direction, edge weights, normalization, and disconnected-pair handling. See{" "}
+        Compare centrality scores by node ID. Use the same edge directions, weights and normalization.
+        Check how both implementations treat unreachable pairs. See{" "}
         <a href={`${repoBase}python/tests/test_network.py`} target="_blank" rel="noopener noreferrer">
           <code>python/tests/test_network.py</code>
         </a>{" "}
         for NetworkX parity tests.
       </li>
       <li>
-        <strong>Layouts and reproducibility:</strong> repeat every seeded solver with identical
-        inputs and verify shape, finiteness, and exact equality across runs. See{" "}
+        Run each layout twice on the same input with the same seed. Check the array shape
+        and compare every coordinate. Each value must be finite and match exactly. See{" "}
         <a href={`${repoBase}crates/networky-layout/tests/layout_tests.rs`} target="_blank" rel="noopener noreferrer">
           <code>crates/networky-layout/tests/layout_tests.rs</code>
         </a>{" "}
@@ -137,22 +127,21 @@ const licenseFiles = [
         </a>.
       </li>
       <li>
-        <strong>Performance claims:</strong> report workload, input size, seed, and timing
-        boundary, verify output equality before timing, and include the exact command. See{" "}
+        Check the results before you start the timer. Report the task, graph size and seed.
+        Include the exact command and state which steps you timed. See{" "}
         <a href={withBase("/benchmarks")}>Benchmarks</a> for our reporting convention.
       </li>
     </ul>
   </details>
 
   <p>
-    Where a documentation claim rests on a mathematical counterexample or invariant, Networky
-    checks it in <strong>Lean 4</strong>. For example,{" "}
+    A list of pairs can fit more than one set of meetings.
+    The <strong>Lean 4</strong> proof in{" "}
     <a href={`${repoBase}website/scripts/Projection.lean`} target="_blank" rel="noopener noreferrer">
       <code>website/scripts/Projection.lean</code>
     </a>{" "}
-    machine-checks that two distinct 3-person meetings (<code>ABC</code> and <code>BCD</code>)
-    produce the exact same five unweighted pairwise links as five separate two-person
-    conversations — ruling out unique reconstruction from a simple graph projection.
+    shows that two meetings (<code>ABC</code> and <code>BCD</code>) give the same five pairs
+    as five private conversations.
   </p>
 
   <figure class="plt-diagram-plate ny-proof-plate">
@@ -202,9 +191,8 @@ const licenseFiles = [
       }
     </div>
     <figcaption>
-      Participants B and C attend both meetings, while a simple graph records the edge B-C once.
-      Lean 4 proves the mathematical statement; Rust and Python tests still verify the code.{" "}
-      <a href={withBase("/insights/hypergraphs-beyond-cliques")}>Read the full hypergraph note</a>.
+      B and C attend both meetings. Their edge occurs once. Lean checks the counterexample.
+      The Rust and Python tests check the implementation.
     </figcaption>
   </figure>
 
@@ -212,10 +200,10 @@ const licenseFiles = [
 
   <h2 id="attribution">Attribution and licensing</h2>
   <p>
-    Networky is licensed under <strong>Apache-2.0</strong>. Always identify the source of adapted
-    algorithms, code, or data — including material suggested by an AI assistant — confirm that its
-    terms permit reuse, and preserve required notices. Third-party algorithm credits (such as
-    maximum-weight matching) are tracked in <code>LICENSE-THIRD-PARTY</code>.
+    Networky uses the <strong>Apache-2.0</strong> license. Cite the source of each algorithm,
+    code sample or dataset you adapt, even if an assistant suggested the material.
+    Check the terms of reuse and keep the required notices.
+    See <code>LICENSE-THIRD-PARTY</code> for algorithm credits.
   </p>
 
   <div class="plt-table-wrap">
@@ -243,16 +231,9 @@ const licenseFiles = [
     </table>
   </div>
 
-  <h2 id="spirit">Spirit of this policy</h2>
-  <div class="plt-callout">
-    <p>
-      The spirit of this policy is simple: AI is a tool, not a substitute for understanding. We
-      want contributions that improve Networky <em>and</em> grow the contributor.
-    </p>
-  </div>
-
+  <h2 id="spirit">Questions about contributions</h2>
   <p>
-    Questions about contributions, verification, or licensing can be raised on the{" "}
+    Ask about tests or licensing on the{" "}
     <a href="https://github.com/cvanelteren/networky/issues" target="_blank" rel="noopener noreferrer">
       Networky issue tracker
     </a>.

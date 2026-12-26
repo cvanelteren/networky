@@ -31,8 +31,8 @@ const recipes: Recipe[] = [
   {
     id: 'bridge',
     category: 'centrality',
-    title: 'Find the bridges',
-    text: 'Rank members of the karate club by the shortest paths that pass through them.',
+    title: 'Find the brokers',
+    text: 'Member 0 ranks first on betweenness, ahead of 33 and 32. More shortest paths pass through 0 despite the extra contact at 33.',
     alt: 'Karate club with nodes sized by betweenness',
     python: `import networky as ny
 
@@ -58,7 +58,7 @@ println!("{:?}", &order[..3]);`,
     id: 'brokers',
     category: 'centrality',
     title: 'Rank named families',
-    text: 'PageRank on the Florentine marriage network, with names kept beside node numbers.',
+    text: 'The Medici family accounts for 14.6% of visits. The index of the largest score gives its position in the list of names.',
     alt: 'Florentine families with nodes sized by PageRank',
     python: `import networky as ny
 
@@ -85,7 +85,7 @@ println!("{} {}", g.nodes()[top], rank[top]);`,
     id: 'core',
     category: 'centrality',
     title: 'Peel to the dense core',
-    text: 'Core numbers show which nodes survive repeated removal of weakly tied ones.',
+    text: 'Remove members with fewer than four contacts and repeat the count after each removal. Ten members remain. Raise the threshold to five and the core disappears.',
     alt: 'Karate club with the densest core highlighted',
     python: `import networky as ny
 
@@ -109,18 +109,31 @@ println!("{} {}", top, core.iter().filter(|&c| c == top).count());`,
     id: 'partition',
     category: 'communities',
     title: 'Recover planted groups',
-    text: 'Generate four blocks, run Leiden and count what comes back.',
+    text: 'Four groups of 24 can still contain the wrong members. For each pair, check if Leiden puts the nodes together exactly when they share a planted group. All 4,560 pairs agree.',
     alt: 'Block model network coloured by detected community',
     python: `import networky as ny
 
 g, planted = ny.stochastic_block_model([24, 24, 24, 24], 0.3, 0.015, seed=42)
 part = g.leiden(seed=0)
-print(part.count, part.quality)`,
+mismatches = sum(
+    (planted[i] == planted[j]) != (part.membership[i] == part.membership[j])
+    for i in range(g.node_count) for j in range(i)
+)
+print(part.count, mismatches)`,
     rust: rsMain(
       'use networky::{leiden, stochastic_block_model};',
-      `let (g, _planted) = stochastic_block_model(&[24; 4], 0.3, 0.015, 42)?;
+      `let (g, planted) = stochastic_block_model(&[24; 4], 0.3, 0.015, 42)?;
 let part = leiden(&g);
-println!("{} {}", part.community_count, part.quality);`,
+let labels = &part.membership;
+let mut mismatches = 0;
+for i in 0..g.node_count() {
+    for j in 0..i {
+        if (planted[i] == planted[j]) != (labels[i] == labels[j]) {
+            mismatches += 1;
+        }
+    }
+}
+println!("{} {}", part.community_count, mismatches);`,
     ),
     api: [
       ['python-network-leiden', 'leiden'],
@@ -131,7 +144,7 @@ println!("{} {}", part.community_count, part.quality);`,
     id: 'seeded',
     category: 'layouts',
     title: 'Freeze a force layout',
-    text: 'The same seed, node order and version give the same coordinates.',
+    text: 'With seed 42 the mean edge length is about 17.20 in layout units. Save the coordinates to reuse the drawing when you change the node colors.',
     alt: 'Karate club in a seeded ForceAtlas2 layout',
     ...networky.layout,
     api: [
@@ -144,14 +157,14 @@ println!("{} {}", part.community_count, part.quality);`,
     id: 'layered',
     category: 'layouts',
     title: 'Layer a directed graph',
-    text: 'Sugiyama layout puts every edge in one direction and reduces crossings.',
+    text: 'The 40-node Python example has 180 crossings. In the five-node Rust example two branches meet without a crossing.',
     alt: 'Layered directed acyclic graph',
     directed: true,
     python: `import networky as ny
 
 dag = ny.generators.layered_dag([5, 9, 12, 9, 5], 0.24, seed=2)
 result = ny.layout.sugiyama(dag)
-print(dag.is_dag(), result.crossings)`,
+print(result.crossings, len(result.positions))`,
     rust: rsMain(
       `use networky::DiNetwork;
 use networky_layout::sugiyama_layout_directed;`,
@@ -168,7 +181,7 @@ println!("{} {}", result.crossings, result.layout.coords.len());`,
     id: 'ring',
     category: 'layouts',
     title: 'Put communities on a ring',
-    text: 'Group members sit together on arcs, so links between groups cross the middle.',
+    text: 'The ring puts members of each Leiden community on consecutive arcs. Use the long chords to trace links between groups. The gaps follow from the ordering.',
     alt: 'Block model network arranged on a ring by community',
     python: `import networky as ny
 
@@ -191,7 +204,7 @@ println!("{}", xy.coords.len());`,
     id: 'meetings',
     category: 'hypergraphs',
     title: 'Keep the meetings whole',
-    text: 'Davis recorded 18 women at 14 events. Each event stays one hyperedge.',
+    text: 'All 14 Davis events belong to one component even if each step requires three shared guests. The guests can change at each step.',
     alt: 'Southern women hypergraph with events drawn as shaded hulls',
     python: `import networky as ny
 
@@ -208,13 +221,13 @@ println!("{}", edge_s_connected_components(&h, 3).len());`,
       ['python-hyper-davis_southern_women', 'davis_southern_women'],
       ['python-hypergraph-s_components', 's_components'],
     ],
-    more: ['/insights/hypergraphs-beyond-cliques/', 'Why it matters'],
+    more: ['/layouts#hypergraphs', 'Incidence and clique views'],
   },
   {
     id: 'exchange',
     category: 'data',
     title: 'Move a graph between tools',
-    text: 'Write GraphML, GEXF or node-link JSON and read the edges back.',
+    text: 'GraphML, GEXF and node-link JSON each return two edges. In a labelled graph, also compare the names at both ends of each edge.',
     alt: 'Florentine families on a circle',
     ...networky.io,
     api: [
@@ -230,26 +243,17 @@ const headings = recipes.map(({ id, title }) => ({ slug: id, text: title }))
 <DocsLayout
   title="Cookbook"
   seoTitle="Networky cookbook | Graph analysis in Python and Rust"
-  description="Copy Python and Rust recipes for centrality, communities, layouts, hypergraphs and graph files. Each figure uses coordinates and scores computed by Networky."
   keywords="networky cookbook, graph analysis, centrality, network layouts, Python, Rust"
   section="Guide"
   tone="guide"
   headings={headings}
   wide={true}
 >
-  <h2 id="centrality">Ranking nodes by centrality</h2>
+  <h2 id="centrality">Centrality ranks</h2>
   <p>
-    A node can connect two groups without having many neighbours. Use <code>betweenness()</code>
-    to measure how often a node lies on shortest paths between other nodes. Use <code
-      >pagerank()</code
-    >
-    to rank nodes by the fraction of time a random walker spends at each one.
-  </p>
-  <p>
-    In the karate club, the largest nodes connect members who would otherwise need a longer route to
-    reach each other. In the Florentine marriage network, the size of each node reflects the
-    PageRank of a family. Both examples keep scores in node order, so you can use the same index to
-    look up a score and the corresponding label.
+    In the club, node size reflects how often a member lies on shortest paths between others.
+    In Florence, size reflects how often a random walker visits a family. Both calculations
+    return scores in node order, so the index of a score also identifies the member or family.
   </p>
   <div class="plt-embed-grid plt-wide">
     {
@@ -261,8 +265,9 @@ const headings = recipes.map(({ id, title }) => ({ slug: id, text: title }))
           <figcaption class="plt-cb-caption">
             <strong>
               <a href={'#' + r.id}>{r.title}</a>
-            </strong>{' '}
-            — {r.alt}.
+            </strong>
+            <br />
+            {r.alt}.
           </figcaption>
         </figure>
       ))
@@ -297,6 +302,7 @@ const headings = recipes.map(({ id, title }) => ({ slug: id, text: title }))
             </figure>
           )}
           <PageCode
+            sync
             tabs={[
               { label: 'Python', lang: 'python', code: r.python },
               { label: 'Rust', lang: 'rust', code: r.rust },

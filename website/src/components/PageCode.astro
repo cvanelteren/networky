@@ -3,11 +3,13 @@ import { Code } from 'astro:components'
 import { codeTheme } from '../lib/code-theme'
 
 interface Props {
-  tabs: { label: string; lang: 'rust' | 'python' | 'bash'; code: string }[]
+  tabs: { label: string; lang: 'rust' | 'python' | 'bash'; code: string; id?: string }[]
   comparison?: boolean
   accent?: boolean
+  /** Tab groups with sync switch language together. */
+  sync?: boolean
 }
-const { tabs, comparison = false, accent = false } = Astro.props
+const { tabs, comparison = false, accent = false, sync = false } = Astro.props
 const standalone = !comparison && tabs.length === 1
 const id = 'code-' + crypto.randomUUID()
 ---
@@ -29,6 +31,7 @@ const id = 'code-' + crypto.randomUUID()
         { 'is-plotato': accent },
       ]}
       data-embed-tabs
+      data-et-sync={sync ? '' : undefined}
     >
       {comparison && tabs.length === 1 ? (
         <div class="plt-mig-bar">{tabs[0].label}</div>
@@ -47,7 +50,7 @@ const id = 'code-' + crypto.randomUUID()
               aria-selected={i === 0 ? 'true' : 'false'}
               tabindex={i === 0 ? 0 : -1}
               class:list={['plt-embed-tab', { 'is-active': i === 0 }]}
-              data-et-tab={tab.lang}
+              data-et-tab={tab.id ?? tab.lang}
             >
               {tab.label}
             </button>
@@ -61,7 +64,7 @@ const id = 'code-' + crypto.randomUUID()
           id={id + '-p' + i}
           aria-labelledby={tabs.length > 1 ? id + '-t' + i : undefined}
           data-run={tab.lang}
-          data-et-panel={tab.lang}
+          data-et-panel={tab.id ?? tab.lang}
           hidden={i !== 0}
         >
           <Code code={tab.code} lang={tab.lang} theme={codeTheme} />
@@ -87,15 +90,31 @@ const id = 'code-' + crypto.randomUUID()
       })
     }
     if (tabs.length) show(0)
+    const synced = root.hasAttribute('data-et-sync')
+    if (synced) {
+      root.addEventListener('et-language', (event) => {
+        const index = tabs.findIndex((tab) => tab.dataset.etTab === (event as CustomEvent).detail)
+        if (index >= 0) show(index)
+      })
+    }
+    const select = (index: number) => {
+      if (!synced) return show(index)
+      // Blocks above change height, so hold the chosen tab where it is on screen.
+      const top = tabs[index].getBoundingClientRect().top
+      const detail = tabs[index].dataset.etTab
+      for (const group of document.querySelectorAll('[data-et-sync]'))
+        group.dispatchEvent(new CustomEvent('et-language', { detail }))
+      scrollBy({ top: tabs[index].getBoundingClientRect().top - top, behavior: 'instant' })
+    }
     tabs.forEach((tab, i) => {
-      tab.onclick = () => show(i)
+      tab.onclick = () => select(i)
       tab.onkeydown = (event) => {
         const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
         if (!step) return
         event.preventDefault()
         const next = (i + step + tabs.length) % tabs.length
-        show(next)
-        tabs[next].focus()
+        select(next)
+        tabs[next].focus({ preventScroll: true })
       }
     })
   }

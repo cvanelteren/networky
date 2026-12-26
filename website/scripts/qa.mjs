@@ -393,12 +393,36 @@ try {
           'rust-quickstart',
           'python-quickstart',
           'install',
+          'build-and-measure',
+          'layout',
+          'communities',
           'graph-io',
           'hypergraphs',
           'directed-weighted',
         ])
           assert.equal(await page.locator('main #' + id).count(), 1, id)
-        assert.equal(await page.locator('main pre').count(), 10)
+        // Seven Python and Rust pairs, the source checkout, and six outputs.
+        assert.equal(await page.locator('main pre').count(), 21)
+        const groups = page.locator('main [data-et-sync]')
+        assert.equal(await groups.count(), 7)
+        for (const [i, group] of (await groups.all()).entries()) {
+          for (const lang of ['rust', 'python']) {
+            const tab = group.locator('[data-et-tab="' + lang + '"]')
+            await tab.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+            const before = (await tab.boundingBox()).y
+            await tab.click()
+            assert(Math.abs((await tab.boundingBox()).y - before) < 2, 'tab moved ' + i)
+            // Every group follows the chosen language.
+            assert.equal(await page.locator('main [data-et-panel="' + lang + '"]:visible').count(), 7)
+            assert.equal(await page.locator('main [data-et-panel]:visible').count(), 7)
+            const pre = group.locator('pre:visible')
+            await copy(pre.locator('.plt-code-copy'), pre.locator('code'))
+            await audit()
+          }
+        }
+        await groups.first().locator('[data-et-tab="python"]').press('ArrowRight')
+        assert.equal(await page.locator('main [data-et-panel="rust"]:visible').count(), 7)
+        await shot(title + '-rust')
         await page.goto(base + path + '#install')
         // Anchor jumps scroll smoothly, so wait until the page stops moving.
         await page.waitForFunction(

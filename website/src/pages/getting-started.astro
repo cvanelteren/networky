@@ -1,21 +1,60 @@
 ---
 import DocsLayout from "../layouts/DocsLayout.astro";
+import PageCode from "../components/PageCode.astro";
 import { highlight } from "../lib/highlight";
 import { withBase } from "../lib/url";
 
 const headings = [
-  { slug: "rust-quickstart", text: "Rust" },
-  { slug: "python-quickstart", text: "Python" },
-  { slug: "graph-io", text: "Reading and writing graphs" },
+  { slug: "install", text: "Install" },
+  { slug: "build-and-measure", text: "Build a graph and measure it" },
+  { slug: "layout", text: "Compute a layout" },
+  { slug: "communities", text: "Detect communities" },
   { slug: "hypergraphs", text: "Hypergraphs" },
   { slug: "directed-weighted", text: "Directed and weighted networks" },
+  { slug: "graph-io", text: "Reading and writing graphs" },
   { slug: "next-steps", text: "Where to go next" },
 ];
 
-const cargoInstall = `cargo add networky-rs networky-layout networky-hyper networky-io`;
+const languages = (python: string, rust: string) => [
+  { label: "Python", lang: "python" as const, code: python },
+  { label: "Rust", lang: "rust" as const, code: rust },
+];
 
-const rustQuickstart = `use networky::{Centrality, Network, leiden};
-use networky_layout::{StressSgdOptions, layout_metrics, stress_sgd};
+const output = (text: string) => highlight(text, "bash", { output: true });
+
+const pythonInstall = `# Run inside an activated virtual environment
+python -m pip install "git+https://github.com/cvanelteren/networky.git"`;
+
+const rustInstall = `cargo new networky-demo
+cd networky-demo
+cargo add networky-rs networky-layout networky-hyper networky-io`;
+
+const pythonDevelop = `git clone https://github.com/cvanelteren/networky.git
+cd networky
+python -m pip install maturin
+maturin develop --release`;
+
+const buildPython = `import networky as ny
+
+# Two triangles connected by a single bridge edge (2, 3)
+g = ny.Network(6, [
+    (0, 1), (1, 2), (2, 0), (2, 3),
+    (3, 4), (4, 5), (5, 3),
+])
+
+degree = g.degree()
+betweenness = g.betweenness()
+closeness = g.closeness()
+pagerank = g.pagerank()
+
+print(f"nodes={g.node_count} edges={g.edge_count}")
+for v in range(g.node_count):
+    print(
+        f"node={v} degree={degree[v]} betweenness={betweenness[v]:.3f} "
+        f"closeness={closeness[v]:.3f} pagerank={pagerank[v]:.3f}"
+    )`;
+
+const buildRust = `use networky::{Centrality, Network};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Two triangles connected by a single bridge edge (2, 3)
@@ -24,66 +63,111 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         (3, 4), (4, 5), (5, 3),
     ])?;
 
+    let degree = g.degree();
+    let betweenness = g.betweenness_hops()?;
+    let closeness = g.closeness();
+    let pagerank = g.pagerank()?;
+
     println!("nodes={} edges={}", g.node_count(), g.edge_count());
-    println!("degree: {:?}", g.degree());
-    println!("betweenness: {:?}", g.betweenness_hops()?);
-
-    let communities = leiden(&g);
-    let opts = StressSgdOptions { seed: 42, ..Default::default() };
-    let xy = stress_sgd(&g, opts);
-    let metrics = layout_metrics(&g, &xy);
-
-    println!(
-        "communities={} stress={:.3} node0={:?}",
-        communities.community_count, metrics.normalized_stress, xy.coords[0]
-    );
+    for v in 0..g.node_count() {
+        println!(
+            "node={v} degree={} betweenness={:.3} closeness={:.3} pagerank={:.3}",
+            degree[v], betweenness[v], closeness[v], pagerank[v]
+        );
+    }
     Ok(())
 }`;
 
-const pythonInstall = `python -m pip install "git+https://github.com/cvanelteren/networky.git"
+const layoutPython = `import networky as ny
 
-# Or install a locally built wheel from the repository root
-python -m pip install target/wheels/*.whl`;
-
-const pythonQuickstart = `import networky as ny
-
-# Two triangles connected by a single bridge edge (2, 3)
 g = ny.Network(6, [
     (0, 1), (1, 2), (2, 0), (2, 3),
     (3, 4), (4, 5), (5, 3),
 ])
 
-print(g.node_count, g.edge_count)
-print("degree:", g.degree())
-print("betweenness:", g.betweenness())
+layouts = {
+    "force_atlas2": ny.layout.force_atlas2(g, seed=42),
+    "stress_sgd": ny.layout.stress_sgd(g, seed=42),
+    "spectral": ny.layout.spectral(g, seed=42),
+}
 
-communities = g.leiden()
-xy = ny.layout.stress_sgd(g, seed=42)
-metrics = ny.layout.layout_metrics(g, xy)
+for name, xy in layouts.items():
+    quality = ny.layout.layout_metrics(g, xy)
+    print(f"{name}: points={len(xy)} stress={quality.normalized_stress:.3f}")`;
 
-print(communities.count, round(metrics.normalized_stress, 3), xy[0])`;
-
-const ioRustExample = `use networky_io::{Format, read_str};
+const layoutRust = `use networky::Network;
+use networky_layout::{
+    ForceAtlas2Options, SpectralOptions, StressSgdOptions, force_atlas2,
+    layout_metrics, spectral_layout_2d, stress_sgd,
+};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let text = "alice bob\\nbob carol\\ncarol alice\\ncarol dave\\n";
-    let data = read_str(Format::EdgeList, text)?;
-    let (graph, labels) = data.to_network()?;
+    let g = Network::from_edges(6, [
+        (0, 1), (1, 2), (2, 0), (2, 3),
+        (3, 4), (4, 5), (5, 3),
+    ])?;
 
-    println!("{} nodes, labels={:?}", graph.node_count(), labels);
+    let layouts = [
+        ("force_atlas2", force_atlas2(&g, ForceAtlas2Options::default())),
+        ("stress_sgd", stress_sgd(&g, StressSgdOptions::default())),
+        ("spectral", spectral_layout_2d(&g, SpectralOptions::default())),
+    ];
+
+    for (name, xy) in &layouts {
+        let quality = layout_metrics(&g, xy);
+        println!(
+            "{name}: points={} stress={:.3}",
+            xy.coords.len(),
+            quality.normalized_stress
+        );
+    }
     Ok(())
 }`;
 
-const ioPythonExample = `import networky as ny
+const communityPython = `import networky as ny
 
-g = ny.io.read_str("0 1\\n1 2\\n2 0\\n2 3\\n", "edgelist")
-ny.write(g, "bridge.graphml")
-reloaded = ny.read("bridge.graphml")`;
+g = ny.Network(6, [
+    (0, 1), (1, 2), (2, 0), (2, 3),
+    (3, 4), (4, 5), (5, 3),
+])
 
-const hyperRustExample = `use networky_hyper::{Hypergraph, edge_s_connected_components};
+partition = g.leiden()
+
+print(f"communities={partition.count}")
+print(f"membership={partition.membership.tolist()}")
+print(f"quality={partition.quality:.3f}")`;
+
+const communityRust = `use networky::{Network, leiden};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Two four-person meetings overlapping on people 2 and 3
+    let g = Network::from_edges(6, [
+        (0, 1), (1, 2), (2, 0), (2, 3),
+        (3, 4), (4, 5), (5, 3),
+    ])?;
+
+    let partition = leiden(&g);
+
+    println!("communities={}", partition.community_count);
+    println!("membership={:?}", partition.membership);
+    println!("quality={:.3}", partition.quality);
+    Ok(())
+}`;
+
+const hyperPython = `import networky as ny
+
+# Two four-person meetings that share people 2 and 3
+h = ny.Hypergraph(6, [
+    [0, 1, 2, 3],
+    [2, 3, 4, 5],
+])
+
+print(f"meetings with person 2: {h.incident_edges(2).tolist()}")
+print(f"2-connected components: {h.s_components(s=2)}")`;
+
+const hyperRust = `use networky_hyper::{Hypergraph, edge_s_connected_components};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Two four-person meetings that share people 2 and 3
     let h = Hypergraph::from_hyperedges(6, [
         [0, 1, 2, 3],
         [2, 3, 4, 5],
@@ -94,107 +178,206 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }`;
 
-const hyperPythonExample = `import networky as ny
+const directedPython = `import networky as ny
 
-h = ny.Hypergraph(6, [
-    [0, 1, 2, 3],
-    [2, 3, 4, 5],
-])
+weighted = ny.Network(4, [(0, 1), (1, 2), (2, 3)], weights=[1.0, 2.0, 0.5])
+for v, score in enumerate(weighted.pagerank(weighted=True)):
+    print(f"node={v} pagerank={score:.3f}")
 
-print(h.incident_edges(2))     # [0 1]
-print(h.s_components(s=2))     # [[0, 1]]`;
+arcs = ny.DiNetwork(3, [(0, 1), (1, 2)])
+for v, level in enumerate(arcs.trophic_levels()):
+    print(f"node={v} trophic_level={level:.3f}")`;
 
-const directedRustExample = `use networky::{DiCentrality, DiNetwork};
+const directedRust = `use networky::{Centrality, DiCentrality, DiNetwork, Network};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let weighted = Network::from_parts(
+        vec![(); 4],
+        [(0, 1, 1.0), (1, 2, 2.0), (2, 3, 0.5)],
+    )?;
+    let scores = weighted.pagerank_by(|&w| w, 0.85, 1000, 1e-6)?;
+    for (v, score) in scores.iter().enumerate() {
+        println!("node={v} pagerank={score:.3}");
+    }
+
     let arcs = DiNetwork::from_edges(3, [(0, 1), (1, 2)])?;
-    println!("trophic levels: {:?}", arcs.trophic_levels()?);
+    for (v, level) in arcs.trophic_levels()?.iter().enumerate() {
+        println!("node={v} trophic_level={level:.3}");
+    }
     Ok(())
 }`;
 
-const directedPythonExample = `import networky as ny
+const ioPython = `import networky as ny
 
-weighted = ny.Network(4, [(0, 1), (1, 2), (2, 3)], weights=[1.0, 2.0, 0.5])
-print("weighted pagerank:", weighted.pagerank(weighted=True))
+text = "0 1\\n1 2\\n2 0\\n2 3\\n"
+g = ny.io.read_str(text, "edgelist")
 
-arcs = ny.DiNetwork(3, [(0, 1), (1, 2)])
-print("trophic levels:", arcs.trophic_levels())`;
+ny.write(g, "bridge.graphml")
+reloaded = ny.read("bridge.graphml")
+
+print(f"nodes={reloaded.node_count} edges={reloaded.edge_count}")`;
+
+const ioRust = `use networky_io::{Format, read_file, read_str, write_file};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let text = "0 1\\n1 2\\n2 0\\n2 3\\n";
+    let data = read_str(Format::EdgeList, text)?;
+
+    write_file("bridge.graphml", &data)?;
+    let (reloaded, _labels) = read_file("bridge.graphml")?.to_network()?;
+
+    println!("nodes={} edges={}", reloaded.node_count(), reloaded.edge_count());
+    Ok(())
+}`;
+
+const buildOutput = `nodes=6 edges=7
+node=0 degree=2 betweenness=0.000 closeness=0.500 pagerank=0.146
+node=1 degree=2 betweenness=0.000 closeness=0.500 pagerank=0.146
+node=2 degree=3 betweenness=0.600 closeness=0.714 pagerank=0.208
+node=3 degree=3 betweenness=0.600 closeness=0.714 pagerank=0.208
+node=4 degree=2 betweenness=0.000 closeness=0.500 pagerank=0.146
+node=5 degree=2 betweenness=0.000 closeness=0.500 pagerank=0.146`;
+
+const layoutOutput = `force_atlas2: points=6 stress=0.016
+stress_sgd: points=6 stress=0.001
+spectral: points=6 stress=0.248`;
+
+const communityOutput = `communities=2
+membership=[0, 0, 0, 1, 1, 1]
+quality=0.357`;
+
+const hyperOutput = `meetings with person 2: [0, 1]
+2-connected components: [[0, 1]]`;
+
+const directedOutput = `node=0 pagerank=0.152
+node=1 pagerank=0.403
+node=2 pagerank=0.348
+node=3 pagerank=0.097
+node=0 trophic_level=1.000
+node=1 trophic_level=2.000
+node=2 trophic_level=3.000`;
+
+const ioOutput = `nodes=4 edges=4`;
 ---
 
 <DocsLayout
   title="Getting started"
-  seoTitle="Install Networky (cargo add networky-rs) | Fast Deterministic Graph Analysis"
-  description="Install Networky in Rust or Python and build a graph, compute centrality and Leiden communities, draw layouts with Stress SGD, and analyze hypergraphs."
+  seoTitle="Install Networky in Python or Rust | Fast Deterministic Graph Analysis"
+  description="Install Networky in Python or Rust, then build a graph, compute centrality and layouts, detect Leiden communities, analyze hypergraphs, and read or write graph files."
   keywords="networky, cargo add networky-rs, rust graph library, python graph analysis, stress sgd layout, leiden community detection, hypergraph"
   section="Start"
   tone="start"
   headings={headings}
 >
-  <h2 id="rust-quickstart">Rust</h2>
+  <h2 id="install">Install</h2>
   <p>
-    In a Cargo project with Rust 1.88 or later, add the four published crates from{" "}
+    Networky supports Python and Rust. Every example on this page has a tab for each, and choosing a
+    language switches all of them.
+  </p>
+  <p>
+    Python needs 3.10 or later, with NumPy as the only runtime dependency. The PyPI package name is
+    pending, so install from GitHub; this builds the extension locally and needs Git and Rust 1.88 or
+    later. Rust needs 1.88 or later and uses the four crates published on{" "}
     <a href="https://crates.io/crates/networky-rs" target="_blank" rel="noopener noreferrer">crates.io</a>.
-    Version 0.1.0 uses <code>networky-rs</code> as the Cargo package name and <code>networky</code>{" "}
-    in Rust imports.
+    The package is <code>networky-rs</code> and the import is <code>networky</code>.
   </p>
 
-  <Fragment set:html={highlight(cargoInstall, "bash")} />
+  <PageCode
+    sync
+    tabs={[
+      { label: "Python", lang: "bash", id: "python", code: pythonInstall },
+      { label: "Rust", lang: "bash", id: "rust", code: rustInstall },
+    ]}
+  />
+
+  <p>To work on the Python package from a source checkout, use maturin in a virtual environment:</p>
+
+  <Fragment set:html={highlight(pythonDevelop, "bash")} />
 
   <p>
-    This example builds two triangles joined by a single bridge edge between nodes 2 and 3.
-    <code>degree()</code> counts direct neighbors, <code>betweenness_hops()</code> measures shortest-path
-    bridging (nodes 2 and 3 score 0.6), <code>leiden()</code> detects communities, and{" "}
-    <code>stress_sgd()</code> produces deterministic 2D coordinates with <code>seed: 42</code>.
+    For the Rust examples below, save a snippet as <code>src/main.rs</code> and run{" "}
+    <code>cargo run --release</code>.
   </p>
 
-  <Fragment set:html={highlight(rustQuickstart, "rust")} />
+  <h2 id="build-and-measure">
+    <span id="python-quickstart"></span><span id="rust-quickstart"></span>Build a graph and measure it
+  </h2>
+  <p>
+    The example graph is two triangles joined by one bridge edge between nodes 2 and 3. Networks are
+    immutable, nodes are integers from <code>0</code> to <code>n - 1</code>, and scores follow node
+    order. The two bridge nodes score highest on betweenness, closeness, and PageRank.
+  </p>
+
+  <PageCode sync tabs={languages(buildPython, buildRust)} />
+
+  <p>Both languages print:</p>
+
+  <Fragment set:html={output(buildOutput)} />
 
   <p>
-    Save the snippet as <code>src/main.rs</code> and run <code>cargo run --release</code>.
-    For classic benchmark networks, <code>networky::datasets::karate_club()</code> and the{" "}
-    <code>networky::generators</code> module ship directly inside <code>networky-rs</code> with zero
-    extra dependencies.
+    In Python, edges can be any iterable of pairs or an array of shape <code>(m, 2)</code>, and{" "}
+    <code>ny.karate_club()</code> returns a ready-made network. In Rust, use{" "}
+    <code>networky::datasets::karate_club()</code>.
   </p>
 
-  <h2 id="python-quickstart"><span id="install">Python</span></h2>
+  <h2 id="layout">Compute a layout</h2>
   <p>
-    Networky requires Python 3.10 or later, with NumPy as its only runtime dependency. The PyPI
-    package name is pending; with Git and Rust 1.88 or later installed, build and install directly
-    from GitHub into a virtual environment.
+    A layout assigns a 2D point to every node. This example compares ForceAtlas2, stress
+    minimization, and a spectral layout, all with seed 42 (the default in Rust). Lower normalized stress
+    means drawn distances follow graph distances more closely.
   </p>
 
-  <Fragment set:html={highlight(pythonInstall, "bash")} />
+  <PageCode sync tabs={languages(layoutPython, layoutRust)} />
 
+  <p>Both languages print:</p>
+
+  <Fragment set:html={output(layoutOutput)} />
+
+  <h2 id="communities">Detect communities</h2>
+  <p>Leiden splits the graph at the bridge, giving one community per triangle.</p>
+
+  <PageCode sync tabs={languages(communityPython, communityRust)} />
+
+  <p>Both languages print:</p>
+
+  <Fragment set:html={output(communityOutput)} />
+
+  <h2 id="hypergraphs">Hypergraphs</h2>
   <p>
-    Networks are immutable, nodes are contiguous integers from <code>0</code> to{" "}
-    <code>n - 1</code>, and every score returns as a NumPy array in node or edge order. Given the
-    same graph, node order, and seed, Python and Rust return identical results.
+    A hypergraph records group membership directly instead of expanding each group into a clique.
+    Two meetings are 2-connected when they share at least two people.
   </p>
 
-  <Fragment set:html={highlight(pythonQuickstart, "python")} />
+  <PageCode sync tabs={languages(hyperPython, hyperRust)} />
 
+  <p>Both languages print:</p>
+
+  <Fragment set:html={output(hyperOutput)} />
+
+  <h2 id="directed-weighted">Directed and weighted networks</h2>
   <p>
-    Edges can be any iterable of pairs or a NumPy array of shape <code>(m, 2)</code>. Built-in
-    datasets such as <code>ny.karate_club()</code> and <code>ny.florentine_families()</code> work
-    out of the box, and <code>ny.from_networkx()</code> and <code>ny.to_networkx()</code> convert
-    to and from NetworkX graphs.
+    Attach weights when you construct a network. Use <code>DiNetwork</code> when edge direction
+    matters, for example for trophic levels.
   </p>
+
+  <PageCode sync tabs={languages(directedPython, directedRust)} />
+
+  <p>Both languages print:</p>
+
+  <Fragment set:html={output(directedOutput)} />
 
   <h2 id="graph-io">Reading and writing graphs</h2>
   <p>
-    The <code>networky-io</code> crate reads and writes 11 graph formats without external parser
-    dependencies. In Rust, <code>read_str()</code> parses into <code>GraphData</code>, and{" "}
-    <code>to_network()</code> returns both the compact CSR graph and the original node label table.
+    Read a graph from text, write it as GraphML, and load the file again. Python uses{" "}
+    <code>networky.io</code>; Rust uses the <code>networky-io</code> crate. Both pick the file format
+    from the extension.
   </p>
 
-  <Fragment set:html={highlight(ioRustExample, "rust")} />
+  <PageCode sync tabs={languages(ioPython, ioRust)} />
 
-  <p>
-    In Python, <code>ny.read()</code> and <code>ny.write()</code> detect the format from the file
-    extension, while <code>ny.io.read_str()</code> parses an in-memory string.
-  </p>
+  <p>Both languages print:</p>
 
-  <Fragment set:html={highlight(ioPythonExample, "python")} />
+  <Fragment set:html={output(ioOutput)} />
 
   <details>
     <summary>Supported file formats (11)</summary>
@@ -213,32 +396,6 @@ print("trophic levels:", arcs.trophic_levels())`;
       <li>Matrix Market (<code>.mtx</code>)</li>
     </ol>
   </details>
-
-  <h2 id="hypergraphs">Hypergraphs</h2>
-  <p>
-    When observations involve group membership rather than isolated pairs, expanding every group
-    into a clique loses higher-order overlap. <code>networky-hyper</code> stores both
-    hyperedge-to-node and node-to-hyperedge incidence arrays directly.
-  </p>
-
-  <Fragment set:html={highlight(hyperRustExample, "rust")} />
-
-  <p>
-    In Python, <code>ny.Hypergraph</code> exposes the same dual incidence structure, s-overlap
-    components, higher-order centralities, and optional clique projections.
-  </p>
-
-  <Fragment set:html={highlight(hyperPythonExample, "python")} />
-
-  <h2 id="directed-weighted">Directed and weighted networks</h2>
-  <p>
-    Use <code>DiNetwork</code> when edge direction matters (such as trophic levels, directed
-    PageRank, or hierarchical Sugiyama layouts), and attach edge weights directly on construction.
-  </p>
-
-  <Fragment set:html={highlight(directedRustExample, "rust")} />
-
-  <Fragment set:html={highlight(directedPythonExample, "python")} />
 
   <h2 id="next-steps">Where to go next</h2>
   <ul>

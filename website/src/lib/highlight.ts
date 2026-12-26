@@ -1,4 +1,5 @@
 import { engine } from './shiki'
+import { withBase } from './url'
 
 export function highlight(
   source: string,
@@ -47,7 +48,7 @@ export function highlight(
                   ? {
                       type: 'element',
                       tagName: 'a',
-                      properties: { href: '/api/' + slug + '/' },
+                      properties: { href: withBase('/api/' + slug + '/') },
                       children: [token],
                     }
                   : token,

@@ -1,6 +1,11 @@
-import catalog from '../../data/api_catalog.json'
+import rawCatalog from '../../data/api_catalog.json'
 import explorer from './_explorer.json'
 import { withBase } from '../../lib/url'
+
+// The catalog's HTML links to /api/ from the root, so move those links under the site base.
+const catalog: typeof rawCatalog = JSON.parse(
+  JSON.stringify(rawCatalog).replaceAll('href=\\"/api/', `href=\\"${withBase('/api/')}`),
+)
 
 export type Entry = (typeof catalog.symbols)[number]
 

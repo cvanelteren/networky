@@ -1,4 +1,5 @@
 ---
+import { withBase } from "../lib/url";
 // 400-node explorer on Plotato's hero stage. landing.js draws it and fills both switchers.
 ---
 
@@ -10,7 +11,7 @@
   }
 
   <div class="plt-stage-field">
-    <noscript><img src="/plotato-network.svg" alt="Communities in a 400-node network" /></noscript>
+    <noscript><img src={withBase("/plotato-network.svg")} alt="Communities in a 400-node network" /></noscript>
     <canvas
       id="graph"
       tabindex="0"

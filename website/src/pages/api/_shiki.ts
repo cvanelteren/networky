@@ -1,4 +1,5 @@
 import { engine } from '../../lib/shiki'
+import { withBase } from '../../lib/url'
 
 interface Options {
   /** Type name to API slug. */
@@ -39,7 +40,7 @@ export function highlight(source: string, lang: string, options: Options = {}) {
               .map((value) => {
                 const anchor = anchors.get(at)
                 const slug = Object.hasOwn(types, value) ? types[value] : undefined
-                const href = anchor ? '#' + anchor : slug && `/api/${slug}/`
+                const href = anchor ? '#' + anchor : slug && withBase(`/api/${slug}/`)
                 at += value.length
                 const text = { type: 'text' as const, value }
                 return href
